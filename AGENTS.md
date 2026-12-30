@@ -2,17 +2,6 @@
 
 Backend Java 21, Spring Boot, MySQL, theo Hexagonal Architecture, một Maven module. `Product` là nghiệp vụ mẫu: khi không chắc viết thế nào, xem cách `Product` làm.
 
-<!-- <tech:choice> -->
-
-## Đây là template, chưa phải project thật
-
-- Người dùng chạy `java Init.java` để chọn công nghệ và đổi tên package. **Không tự chạy lệnh này trong repo template**: nó xóa file thật. Muốn thử thì chạy trên bản sao.
-- Code của công nghệ tùy chọn nằm trong package riêng, khai báo ở `PATHS` trong `Init.java`. Phần dùng chung được bọc trong cặp dòng đánh dấu `tech`.
-- JPA và JDBC phải làm được cùng một việc: sửa một bên thì sửa cả bên kia.
-- Mục "Kiểm tra" bên dưới chỉ áp dụng sau khi đã chạy Init. Sửa template thì phải chạy `./mvnw verify`.
-
-<!-- </tech:choice> -->
-
 ## Kiến trúc
 
 Phụ thuộc chỉ đi vào trong: `infrastructure → application → domain`.

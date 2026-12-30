@@ -1,68 +1,13 @@
-# spring-hexagonal-starter
+# tlrag
 
 <p>
   <img alt="Java 21" src="https://img.shields.io/badge/Java-21-E76F00?logo=openjdk&logoColor=white">
   <img alt="Spring Boot 4.2" src="https://img.shields.io/badge/Spring_Boot-4.2-6DB33F?logo=springboot&logoColor=white">
   <img alt="MySQL 8.4" src="https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white">
-  <!-- <tech:redis> -->
-  <img alt="Redis 8" src="https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white">
-  <!-- </tech:redis> -->
-  <!-- <tech:kafka> -->
-  <img alt="Kafka 4.4" src="https://img.shields.io/badge/Kafka-4.4-231F20?logo=apachekafka&logoColor=white">
-  <!-- </tech:kafka> -->
-  <!-- <tech:elasticsearch> -->
   <img alt="Elasticsearch 9.5" src="https://img.shields.io/badge/Elasticsearch-9.5-005571?logo=elasticsearch&logoColor=white">
-  <!-- </tech:elasticsearch> -->
 </p>
 
 Backend Java theo **Hexagonal Architecture** (Ports & Adapters): nghiệp vụ nằm ở giữa, không phụ thuộc vào framework hay database.
-
-<!-- <tech:choice> -->
-
-## Giới thiệu
-
-Đây là khung dự án dựng sẵn để bắt đầu một service Spring Boot + MySQL mà không phải làm lại phần lặp đi lặp lại: cấu trúc package, xác thực, xử lý lỗi, log, migration, Docker.
-
-Clone về, chạy **một lệnh** để chọn công nghệ. Phần không chọn được xóa sạch cả code, cấu hình lẫn dependency, nên bạn nhận được một project gọn, chỉ có những gì mình cần.
-
-- **Chạy được ngay:** có sẵn nghiệp vụ mẫu `Product` đi đủ các tầng, từ REST API tới MySQL.
-- **Giữ đúng kiến trúc:** gọi sai tầng thì `ArchitectureTest` báo lỗi khi chạy test.
-- **Sẵn cho AI agent:** quy tắc và skill nằm trong repo, agent viết code theo đúng cấu trúc này.
-
-## Bắt đầu nhanh
-
-Cần **Java 21**, **Docker** và **Git**.
-
-**1. Lấy code về.** Bấm **Use this template** trên GitHub rồi clone repo mới của bạn.
-
-**2. Chọn công nghệ:**
-
-```bash
-java Init.java
-```
-
-Hệ thống có sẵn Redis, Kafka, Elasticsearch, cho xem công nghệ nào dùng rồi mới thực hiện chạy dự án thật. Muốn chạy thẳng, không cần trả lời câu hỏi:
-
-```bash
-java Init.java --package=com.mycompany.order --name=order --db=jpa --cache=redis --keep=kafka --yes
-```
-
-| Tham số     | Giá trị                                 | Mặc định           |
-| ----------- | --------------------------------------- | ------------------ |
-| `--package` | tên package, ví dụ `com.mycompany.shop` | `com.example.demo` |
-| `--name`    | tên project                             | phần cuối package  |
-| `--db`      | `jpa`, `jdbc`                           | `jpa`              |
-| `--cache`   | `caffeine`, `redis`, `none`             | `caffeine`         |
-| `--keep`    | `kafka`, `elasticsearch`, cách nhau `,` | không giữ          |
-| `--yes`     | bỏ qua câu hỏi, dùng mặc định           |                    |
-
-**3. Chạy app** theo mục [Chạy app](#chạy-app) bên dưới.
-
-> [!NOTE]
-> Init chỉ chạy một lần rồi tự xóa chính nó. Nó dừng lại nếu còn thay đổi chưa commit, để bạn luôn hoàn tác được.
-> Init không thêm lại được công nghệ đã xóa: cần lại thì copy từ repo template.
-
-<!-- </tech:choice> -->
 
 ## Công nghệ có sẵn
 
@@ -78,18 +23,12 @@ java Init.java --package=com.mycompany.order --name=order --db=jpa --cache=redis
     <td><b>MySQL</b></td>
     <td>Lưu dữ liệu chính, migration</td>
     <td>
-      <!-- <tech:jpa> -->
       Spring Data JPA, MapStruct,
-      <!-- </tech:jpa> -->
-      <!-- <tech:jdbc> -->
-      Spring JDBC (JdbcClient),
-      <!-- </tech:jdbc> -->
       Flyway
     </td>
     <td>Đã nối</td>
     <td><code>3307</code></td>
   </tr>
-  <!-- <tech:caffeine> -->
   <tr>
     <td><b>Caffeine</b></td>
     <td>Cache trong bộ nhớ của app</td>
@@ -97,26 +36,6 @@ java Init.java --package=com.mycompany.order --name=order --db=jpa --cache=redis
     <td>Đã nối</td>
     <td>không cần</td>
   </tr>
-  <!-- </tech:caffeine> -->
-  <!-- <tech:redis> -->
-  <tr>
-    <td><b>Redis</b></td>
-    <td>Cache dùng chung giữa các instance</td>
-    <td>Spring Data Redis</td>
-    <td>Đã nối</td>
-    <td><code>6380</code></td>
-  </tr>
-  <!-- </tech:redis> -->
-  <!-- <tech:kafka> -->
-  <tr>
-    <td><b>Kafka</b></td>
-    <td>Gửi và nhận event</td>
-    <td>Spring Kafka</td>
-    <td>Code mẫu, chưa nối</td>
-    <td><code>9094</code></td>
-  </tr>
-  <!-- </tech:kafka> -->
-  <!-- <tech:elasticsearch> -->
   <tr>
     <td><b>Elasticsearch</b></td>
     <td>Tìm kiếm không phân biệt dấu</td>
@@ -124,7 +43,6 @@ java Init.java --package=com.mycompany.order --name=order --db=jpa --cache=redis
     <td>Code mẫu, chưa nối</td>
     <td><code>9201</code></td>
   </tr>
-  <!-- </tech:elasticsearch> -->
 </table>
 
 Phần nền luôn có:
@@ -149,12 +67,6 @@ cp src/main/resources/application-local.yml.example src/main/resources/applicati
 ```bash
 docker compose up -d --wait
 ```
-
-<!-- <tech:choice> -->
-
-Khi chưa chạy Init, lệnh trên bật tất cả và khá nặng máy. Chỉ cần thử nhanh thì bật riêng MySQL: `docker compose up -d --wait mysql`.
-
-<!-- </tech:choice> -->
 
 **3. Chạy app:**
 
@@ -237,7 +149,7 @@ flowchart LR
 ```
 
 ```text
-com.example.app
+com.example.tlrag
 ├── domain/                  model, exception: Java thuần
 ├── application/
 │   ├── port/inbound/        UseCase và command
@@ -272,66 +184,15 @@ Trong Claude Code, cứ mô tả việc cần làm, ví dụ "thêm nghiệp v�
 
 ## Hướng dẫn từng công nghệ
 
-<!-- <tech:choice> -->
-
-### Đổi lựa chọn mà chưa chạy Init
-
-Sửa trong `application-local.yml` rồi chạy lại app:
-
-| Cấu hình               | Giá trị                                |
-| ---------------------- | -------------------------------------- |
-| `app.persistence.type` | `jpa` (mặc định), `jdbc`               |
-| `app.cache.type`       | `caffeine` (mặc định), `redis`, `none` |
-
-Khi chọn `jdbc` theo cách này, Hibernate vẫn khởi động. Chạy Init mới bỏ hẳn dependency JPA.
-
-<!-- </tech:choice> -->
-
 ### MySQL
 
 Đổi cấu trúc bảng bằng cách thêm file `V<số>__<mô_tả>.sql` trong `src/main/resources/db/migration`. App tự chạy file mới khi khởi động. Không sửa file đã chạy.
-
-<!-- <tech:cache> -->
 
 ### Cache
 
 Adapter cache đứng trước repository nên service không biết có cache. Chỉ cache khi đọc theo id, và cache bị xóa sau khi transaction ghi commit. Thời gian giữ đặt ở `app.cache.ttl`.
 
-<!-- <tech:caffeine> -->
-
 **Caffeine** nằm trong bộ nhớ của từng instance. Chạy nhiều instance thì instance khác có thể trả dữ liệu cũ cho tới khi hết `ttl`; khi đó nên dùng cache dùng chung.
-
-<!-- </tech:caffeine> -->
-<!-- <tech:redis> -->
-
-**Redis** dùng chung cho mọi instance. Redis sập thì app ghi log cảnh báo và đọc từ MySQL.
-
-<!-- </tech:redis> -->
-
-<!-- </tech:cache> -->
-<!-- <tech:kafka> -->
-
-### Kafka
-
-Producer và consumer là code mẫu, chưa service nào gọi. App chạy bình thường khi không có Kafka.
-
-**Gửi event:** tiêm port vào service rồi gọi trong method có `@Transactional`:
-
-```java
-private final ProductEventPublisherPort eventPublisher;
-
-Product saved = repository.save(product);
-eventPublisher.publish(ProductEvent.created(saved));
-```
-
-**Nhận event:** đặt `app.kafka.consumer.enabled: true` rồi viết nghiệp vụ trong `ProductEventService`. Lỗi thì thử lại 2 lần, sau đó message vào topic `product-events-dlt`.
-
-> [!WARNING]
-> Event chỉ được gửi sau khi MySQL commit. Kafka hoặc app sập đúng lúc đó thì **event bị mất**, chỉ còn dòng log `Event lost`. Nghiệp vụ không được phép mất event thì cần thêm outbox.
-> Ngược lại, một event cũng có thể đến nhiều lần, nên nghiệp vụ phải chạy lại được mà không sai.
-
-<!-- </tech:kafka> -->
-<!-- <tech:elasticsearch> -->
 
 ### Elasticsearch
 
@@ -342,8 +203,6 @@ eventPublisher.publish(ProductEvent.created(saved));
 
 > [!WARNING]
 > Dữ liệu có thể lệch với MySQL nếu một lần `index` bị lỗi. Dùng thật thì nên có lệnh index lại toàn bộ từ MySQL.
-
-<!-- </tech:elasticsearch> -->
 
 ## Cấu hình
 

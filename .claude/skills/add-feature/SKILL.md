@@ -33,32 +33,12 @@ Tên và vị trí file theo `AGENTS.md`. Dưới đây `Xxx` là tên nghiệp 
 
 `GlobalExceptionHandler` tự xử lý `ErrorCode` mới, không cần sửa. API mới mặc định yêu cầu đăng nhập; cần công khai hay phân quyền riêng thì hỏi người dùng rồi sửa `SecurityConfig` hoặc dùng `@PreAuthorize`.
 
-<!-- <tech:jpa> -->
-
 ## Lưu dữ liệu bằng JPA
 
 - Trong `mysql/jpa`: `entity/XxxEntity`, `XxxJpaRepository`, `XxxMapper` (MapStruct), `XxxJpaRepositoryAdapter`.
 - Entity không có logic và không ra khỏi adapter.
 - Dùng `saveAndFlush` để lỗi ràng buộc xuất hiện ngay trong adapter, rồi đổi thành `ResourceConflictException`.
 - Quan hệ giữa các bảng: ưu tiên lưu id. Cần `@ManyToOne` thì để `LAZY` và tránh truy vấn N+1.
-
-<!-- </tech:jpa> -->
-<!-- <tech:jdbc> -->
-
-## Lưu dữ liệu bằng JDBC
-
-- Một class `XxxJdbcRepositoryAdapter` trong `mysql/jdbc`, dùng `JdbcClient`.
-- Luôn truyền giá trị bằng tham số `:ten`, không nối chuỗi vào SQL.
-- Làm theo `ProductJdbcRepositoryAdapter` khi đổi UUID sang `byte[]`, ghi thời gian theo UTC và kiểm tra `version` trong câu `UPDATE`.
-
-<!-- </tech:jdbc> -->
-<!-- <tech:choice> -->
-
-## Khi còn là template
-
-Viết cả bản JPA lẫn JDBC, mỗi bản có `@ConditionalOnProperty` như `Product`.
-
-<!-- </tech:choice> -->
 
 ## Khi báo cáo
 

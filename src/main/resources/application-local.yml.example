@@ -2,47 +2,19 @@
 # Giá trị ở đây ghi đè application.yml, nên khi sửa cấu hình chung nhớ sửa cả hai file.
 spring:
   application:
-    name: app
+    name: tlrag
   datasource:
     url: jdbc:mysql://localhost:3307/app
     username: app
     password: app
-  # <tech:redis>
-  data:
-    redis:
-      host: localhost
-      port: 6380
-      # ngắn, để Redis sập thì request chuyển sang DB nhanh
-      connect-timeout: 500ms
-      timeout: 500ms
-      repositories:
-        enabled: false
-  # </tech:redis>
-  # <tech:jpa>
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-  # </tech:jpa>
-  # <tech:kafka>
-  kafka:
-    bootstrap-servers: localhost:9094
-    producer:
-      properties:
-        # ngắn, để Kafka sập thì request không bị treo lâu
-        max.block.ms: 2000
-        request.timeout.ms: 5000
-        delivery.timeout.ms: 10000
-    consumer:
-      group-id: ${spring.application.name}
-      auto-offset-reset: earliest
-  # </tech:kafka>
-  # <tech:elasticsearch>
   elasticsearch:
     uris: http://localhost:9201
     connection-timeout: 1s
     socket-timeout: 5s
-  # </tech:elasticsearch>
   output:
     ansi:
       # log có màu; chỉ đặt ở local, vì mã màu làm rối file log trên server
@@ -59,33 +31,11 @@ server:
   shutdown: graceful
 
 app:
-  # <tech:choice>
-  persistence:
-    # jpa (mặc định) hoặc jdbc: chọn adapter nào hiện thực các RepositoryPort
-    type: jpa
-  # </tech:choice>
-  # <tech:cache>
   cache:
-    # <tech:choice>
-    # caffeine (mặc định), redis hoặc none
-    type: caffeine
-    # </tech:choice>
     ttl: 10m
-    # <tech:caffeine>
     max-size: 10000
-    # </tech:caffeine>
-  # </tech:cache>
-  # <tech:kafka>
-  kafka:
-    product-topic: product-events
-    consumer:
-      # bật khi đã có Kafka chạy
-      enabled: false
-  # </tech:kafka>
-  # <tech:elasticsearch>
   elasticsearch:
     product-index: products
-  # </tech:elasticsearch>
   security:
     jwt:
       # tối thiểu 32 ký tự
@@ -94,14 +44,8 @@ app:
 management:
   # cache và tìm kiếm sập thì app vẫn phục vụ được, nên không tính vào health
   health:
-    # <tech:redis>
-    redis:
-      enabled: false
-    # </tech:redis>
-    # <tech:elasticsearch>
     elasticsearch:
       enabled: false
-    # </tech:elasticsearch>
   endpoints:
     web:
       exposure:
