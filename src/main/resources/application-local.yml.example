@@ -31,18 +31,13 @@ server:
   shutdown: graceful
 
 app:
-  cache:
-    ttl: 10m
-    max-size: 10000
-  elasticsearch:
-    product-index: products
   security:
     jwt:
       # tối thiểu 32 ký tự
       secret: local-only-secret-change-me-0123456789
 
 management:
-  # cache và tìm kiếm sập thì app vẫn phục vụ được, nên không tính vào health
+  # tìm kiếm sập thì app vẫn phục vụ được, nên không tính vào health
   health:
     elasticsearch:
       enabled: false

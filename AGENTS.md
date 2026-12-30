@@ -1,6 +1,6 @@
 # Quy tắc làm việc trong project
 
-Backend Java 21, Spring Boot, MySQL, theo Hexagonal Architecture, một Maven module. `Product` là nghiệp vụ mẫu: khi không chắc viết thế nào, xem cách `Product` làm.
+Backend Java 21, Spring Boot, MySQL, theo Hexagonal Architecture, một Maven module. Khi không chắc viết thế nào, xem cách phần luật (`Law*`) làm.
 
 ## Kiến trúc
 
