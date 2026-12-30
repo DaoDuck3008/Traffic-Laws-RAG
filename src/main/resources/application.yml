@@ -6,8 +6,8 @@ spring:
     # không chỉ định profile nào thì tự dùng application-local.yml
     default: local
   datasource:
-    url: jdbc:mysql://localhost:3307/app
-    username: app
+    url: jdbc:mysql://localhost:3307/tlrag
+    username: tlrag-user
   jpa:
     open-in-view: false
     hibernate:

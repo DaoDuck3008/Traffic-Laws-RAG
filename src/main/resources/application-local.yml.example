@@ -4,8 +4,8 @@ spring:
   application:
     name: tlrag
   datasource:
-    url: jdbc:mysql://localhost:3307/app
-    username: app
+    url: jdbc:mysql://localhost:3307/tlrag
+    username: tlrag-user
     password: app
   jpa:
     open-in-view: false

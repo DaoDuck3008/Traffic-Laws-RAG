@@ -59,3 +59,18 @@ Spring AI: tùy chọn, viết lại một phần để so sánh sau khi đã hi
 ## Không làm
 
 Kafka, Redis, microservice, fine-tune model.
+
+## Thiết kế dữ liệu
+
+Chốt: **Elasticsearch làm vector database** (`dense_vector`, kNN) kiêm tìm từ khóa. MySQL giữ bản gốc, không lưu vector.
+
+| Bảng MySQL | Chứa |
+|---|---|
+| `law_document` | Mỗi văn bản một dòng |
+| `law_chunk` | Mỗi điểm một dòng (khoản không có điểm thì cả khoản), dùng chung cho mọi loại nội dung |
+| `law_penalty` | Mức phạt, trừ điểm, tước bằng; chỉ đoạn xử phạt mới có |
+
+- Migration: `V2__create_law_tables.sql`.
+- Đoạn `BO_SUNG` (khoản tước bằng, trừ điểm) lưu trong MySQL, số liệu chép vào `law_penalty` của đoạn vi phạm, không đưa vào Elasticsearch.
+- Văn bản sửa đổi: ghi `effective_to` cho dòng cũ, thêm dòng mới.
+- `law_reference` (nối quy tắc với mức phạt) thêm ở giai đoạn sau.
