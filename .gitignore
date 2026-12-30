@@ -1,0 +1,10 @@
+target/
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+.env
+*.log
+
+# Chứa thông tin bảo mật, chỉ commit file .example
+application-local.yml

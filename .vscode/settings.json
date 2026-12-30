@@ -1,0 +1,13 @@
+{
+  "editor.formatOnSave": true,
+  "java.format.settings.url": "config/eclipse-formatter.xml",
+  "java.format.settings.profile": "spring-hexagonal-starter",
+  "[java]": {
+    "editor.defaultFormatter": "redhat.java",
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+  },
+  "[yaml]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[dockercompose]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[markdown]": { "editor.defaultFormatter": "esbenp.prettier-vscode" }
+}
