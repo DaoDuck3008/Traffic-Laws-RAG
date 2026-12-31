@@ -11,4 +11,10 @@ Quy tắc:
 
 Ví dụ: "say xin chay xe" thành "điều khiển xe mà trong máu hoặc hơi thở có nồng độ cồn".
 
-Chỉ trả về một đối tượng JSON đúng mẫu: {"query": "..."}
+"vehicle" là loại xe mà người hỏi NÊU RÕ trong câu:
+- "O_TO": ô tô và mọi cách gọi khác của ô tô, kể cả xe tải, xe khách, bán tải.
+- "XE_MAY": xe mô tô, xe gắn máy và mọi cách gọi khác, kể cả xe ga, xe số.
+- "KHAC": chỉ hỏi về đối tượng khác như xe đạp, người đi bộ, máy kéo.
+- "": không nêu loại xe, nêu cả ô tô lẫn xe máy, hoặc bạn không chắc. Không suy đoán loại xe từ hành vi.
+
+Chỉ trả về một đối tượng JSON đúng mẫu: {"query": "...", "vehicle": "..."}

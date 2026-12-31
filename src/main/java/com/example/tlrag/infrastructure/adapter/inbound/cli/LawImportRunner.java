@@ -2,6 +2,7 @@ package com.example.tlrag.infrastructure.adapter.inbound.cli;
 
 import com.example.tlrag.application.port.inbound.LawImportUseCase;
 import com.example.tlrag.domain.model.LawDocument;
+import com.example.tlrag.domain.model.Vehicle;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -32,8 +33,13 @@ class LawImportRunner implements ApplicationRunner {
                         + "giao thông đường bộ; trừ điểm, phục hồi điểm giấy phép lái xe",
                 LocalDate.of(2024, 12, 26), LocalDate.of(2025, 1, 1),
                 "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-168-2024-nd-cp-43733.htm");
-        var text = new ClassPathResource("data/nd168-dieu7.txt").getContentAsString(StandardCharsets.UTF_8);
-        int saved = lawImport.importArticle(decree, text, List.of("XE_MAY"));
-        log.info("Law import: saved {} chunks", saved);
+        importFile(decree, "nd168-dieu6.txt", Vehicle.O_TO);
+        importFile(decree, "nd168-dieu7.txt", Vehicle.XE_MAY);
+    }
+
+    private void importFile(LawDocument document, String file, Vehicle vehicle) throws IOException {
+        var text = new ClassPathResource("data/" + file).getContentAsString(StandardCharsets.UTF_8);
+        int saved = lawImport.importArticle(document, text, List.of(vehicle.name()));
+        log.info("Law import: {} saved {} chunks", file, saved);
     }
 }

@@ -27,7 +27,7 @@ class LawAmendmentRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws IOException {
-        var amendments = new ClassPathResource("data/nd238-dieu7.tsv").getContentAsString(StandardCharsets.UTF_8)
+        var amendments = new ClassPathResource("data/nd238.tsv").getContentAsString(StandardCharsets.UTF_8)
                 .lines()
                 .filter(line -> !line.isBlank() && !line.startsWith("#"))
                 .map(LawAmendment::parse)

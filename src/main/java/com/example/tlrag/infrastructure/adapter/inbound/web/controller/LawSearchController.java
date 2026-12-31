@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.stream.Stream;
 
 @RestController
 @RequestMapping("/api/v1/law")
@@ -31,7 +30,8 @@ public class LawSearchController {
             // tốn một lượt gọi DeepSeek nên mặc định tắt
             @RequestParam(defaultValue = "false") boolean rewrite,
             @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limit) {
-        var queries = rewrite ? Stream.of(lawSearch.rewrite(q), q).distinct().toList() : List.of(q);
-        return lawSearch.search(queries, subject, mode, limit).stream().map(LawSearchResponse::from).toList();
+        var found = rewrite ? lawSearch.retrieve(q, subject, limit).sources()
+                : lawSearch.search(q, subject, mode, limit);
+        return found.stream().map(LawSearchResponse::from).toList();
     }
 }

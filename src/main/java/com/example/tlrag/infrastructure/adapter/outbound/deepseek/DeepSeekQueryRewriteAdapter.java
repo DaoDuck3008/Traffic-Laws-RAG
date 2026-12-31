@@ -1,6 +1,7 @@
 package com.example.tlrag.infrastructure.adapter.outbound.deepseek;
 
 import com.example.tlrag.application.port.outbound.QueryRewritePort;
+import com.example.tlrag.domain.model.RewrittenQuery;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +23,8 @@ class DeepSeekQueryRewriteAdapter implements QueryRewritePort {
     }
 
     @Override
-    public String rewrite(String question) {
-        return client.complete(systemPrompt, question, MAX_TOKENS).path("query").asString("");
+    public RewrittenQuery rewrite(String question) {
+        var node = client.complete(systemPrompt, question, MAX_TOKENS);
+        return new RewrittenQuery(node.path("query").asString(""), node.path("vehicle").asString(""));
     }
 }

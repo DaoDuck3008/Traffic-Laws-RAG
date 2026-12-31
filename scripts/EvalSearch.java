@@ -18,12 +18,14 @@ import java.util.regex.Pattern;
 
 /**
  * Đo tìm kiếm trên bộ câu hỏi mẫu: đoạn đúng đứng đầu (top1) hoặc nằm trong 5 đoạn đầu
- * (top5). Chạy từ gốc project khi app đang chạy: java scripts/EvalSearch.java [url] [--rewrite]
+ * (top5). Chạy từ gốc project khi app đang chạy: java scripts/EvalSearch.java [url] [--rewrite] [tên bộ]
  * --rewrite đo thêm bước viết lại câu hỏi, mỗi câu tốn một lượt gọi DeepSeek.
  */
 public class EvalSearch {
 
-    private static final Pattern CITATION = Pattern.compile("\"citation\":\"Điểm (\\p{L}) khoản (\\d+) Điều 7\"");
+    // "Điểm c khoản 7 Điều 7" thành 7c, "Điểm b khoản 9 Điều 6" thành 6.9b, "Khoản 8 Điều 6" thành 6.k8
+    private static final Pattern CITATION =
+            Pattern.compile("\"citation\":\"(?:Điểm (\\p{L}) k|K)hoản (\\d+[a-zđ]?) Điều (\\d+)\"");
 
     public static void main(String[] args) throws Exception {
         useUtf8();
@@ -35,40 +37,59 @@ public class EvalSearch {
         if (options.contains("--rewrite")) {
             modes.add("HYBRID&rewrite=true");
         }
-        for (String file : new String[] { "eval/cau-hoi-mau.tsv", "eval/cau-hoi-doi-thuong.tsv",
-                "eval/cau-hoi-long-moi.tsv" }) {
+        for (String file : files(options, "eval/cau-hoi-mau.tsv", "eval/cau-hoi-doi-thuong.tsv",
+                "eval/cau-hoi-long-moi.tsv", "eval/cau-hoi-o-to.tsv")) {
             System.out.println(file);
             for (String mode : modes) {
-                measure(file, base + "/api/v1/law/search?limit=5&mode=" + mode + "&q=", mode, jwt);
+                measure(file, base + "/api/v1/law/search?limit=5&mode=" + mode, mode, jwt);
             }
         }
     }
 
+    /**
+     * Một câu cần hai loại xe được tính là hai lượt đo. Ba cách tìm thô được cho biết trước
+     * loại xe để so được với các lần đo khi chưa có Điều 6; riêng rewrite=true phải tự nhận
+     * loại xe như khi người dùng hỏi thật.
+     */
     private static void measure(String file, String url, String mode, String jwt) throws Exception {
-        var questions = Files.readAllLines(Path.of(file)).stream()
+        var cases = Files.readAllLines(Path.of(file)).stream()
                 .filter(line -> !line.isBlank() && !line.startsWith("#"))
                 .map(line -> line.split("\t"))
+                .flatMap(cells -> Arrays.stream(cells[1].split(" & ")).map(expected -> new String[] { cells[0], expected }))
                 .toList();
         var client = HttpClient.newHttpClient();
         int top1 = 0, top5 = 0;
         var misses = new ArrayList<String>();
         // 4 câu một lúc cho nhanh; invokeAll vẫn trả kết quả theo đúng thứ tự
         try (var pool = Executors.newFixedThreadPool(4)) {
-            var tasks = questions.stream().map(q -> (Callable<List<String>>) () -> search(client, url, jwt, q[0])).toList();
+            var tasks = cases.stream().map(c -> (Callable<List<String>>) () -> {
+                boolean car = c[1].startsWith("6.");
+                var filter = mode.contains("rewrite") ? "" : "&subject=" + (car ? "O_TO" : "XE_MAY");
+                // rewrite trả về cả hai loại xe: chỉ xét thứ hạng trong loại xe của đáp án
+                return search(client, url + filter + "&q=", jwt, c[0]).stream()
+                        .filter(key -> key.startsWith("6.") == car).toList();
+            }).toList();
             var results = pool.invokeAll(tasks);
-            for (int i = 0; i < questions.size(); i++) {
+            for (int i = 0; i < cases.size(); i++) {
                 var found = results.get(i).get();
-                var expected = Arrays.asList(questions.get(i)[1].split("\\|"));
+                var expected = Arrays.asList(cases.get(i)[1].split("\\|"));
                 top1 += !found.isEmpty() && expected.contains(found.getFirst()) ? 1 : 0;
                 if (found.stream().anyMatch(expected::contains)) {
                     top5++;
                 } else {
-                    misses.add(questions.get(i)[0] + " (cần " + questions.get(i)[1] + ", ra " + found + ")");
+                    misses.add(cases.get(i)[0] + " (cần " + cases.get(i)[1] + ", ra " + found + ")");
                 }
             }
         }
-        System.out.printf("%-20s top1 %d/%d  top5 %d/%d%n", mode, top1, questions.size(), top5, questions.size());
+        System.out.printf("%-20s top1 %d/%d  top5 %d/%d%n", mode, top1, cases.size(), top5, cases.size());
         misses.forEach(miss -> System.out.println("    trượt: " + miss));
+    }
+
+    private static List<String> keys(String body) {
+        return CITATION.matcher(body).results()
+                .map(m -> (m.group(3).equals("7") ? "" : m.group(3) + ".")
+                        + (m.group(1) == null ? "k" + m.group(2) : m.group(2) + m.group(1)))
+                .toList();
     }
 
     private static List<String> search(HttpClient client, String url, String jwt, String question) throws Exception {
@@ -78,7 +99,17 @@ public class EvalSearch {
         if (response.statusCode() != 200) {
             throw new IllegalStateException("HTTP " + response.statusCode() + ": " + response.body());
         }
-        return CITATION.matcher(response.body()).results().map(m -> m.group(2) + m.group(1)).toList();
+        return keys(response.body());
+    }
+
+    /** Không nêu tên bộ thì đo tất cả; nêu "o-to" thì chỉ đo file có chữ đó trong tên. */
+    private static List<String> files(List<String> options, String... all) {
+        var names = options.stream().filter(arg -> !arg.startsWith("http") && !arg.startsWith("--")).toList();
+        var chosen = Arrays.stream(all).filter(file -> names.isEmpty() || names.stream().anyMatch(file::contains)).toList();
+        if (chosen.isEmpty()) {
+            throw new IllegalArgumentException("Không có bộ câu hỏi nào khớp " + names);
+        }
+        return chosen;
     }
 
     /** Cửa sổ lệnh Windows mặc định không đọc UTF-8 nên tiếng Việt bị vỡ, phải đổi cả hai phía. */

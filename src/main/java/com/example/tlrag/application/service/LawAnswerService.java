@@ -7,13 +7,12 @@ import com.example.tlrag.domain.model.AnswerVerifier;
 import com.example.tlrag.domain.model.LawAnswer;
 import com.example.tlrag.domain.model.LawDetail;
 import com.example.tlrag.domain.model.LawPrompt;
-import com.example.tlrag.domain.model.SearchMode;
+import com.example.tlrag.domain.model.ModelAnswer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Stream;
 
 /** Toàn bộ RAG trong một method: viết lại câu hỏi, tìm, hỏi model, kiểm tra. */
 @Slf4j
@@ -21,7 +20,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class LawAnswerService implements LawAnswerUseCase {
 
-    // khoảng 4 đoạn cho câu viết lại, 4 đoạn cho câu gốc
+    // cho mỗi loại xe: khoảng 4 đoạn cho câu viết lại, 4 đoạn cho câu gốc
     private static final int SOURCES = 8;
 
     private final LawSearchUseCase search;
@@ -29,21 +28,20 @@ public class LawAnswerService implements LawAnswerUseCase {
 
     @Override
     public LawAnswer ask(String question, String subject) {
-        // giữ cả câu gốc: lỡ viết lại sai ý thì câu gốc vẫn kéo được đoạn đúng về
-        var rewritten = search.rewrite(question);
-        var queries = Stream.of(rewritten, question).distinct().toList();
-        var sources = search.search(queries, subject, SearchMode.HYBRID, SOURCES);
+        var retrieved = search.retrieve(question, subject, SOURCES);
+        var sources = retrieved.sources();
         if (sources.isEmpty()) {
             // không có gì để dựa vào thì không hỏi model, tránh nó trả lời bằng trí nhớ
-            return new LawAnswer(LawAnswer.Status.NOT_FOUND, rewritten, null, List.of());
+            return new LawAnswer(LawAnswer.Status.NOT_FOUND, retrieved.rewritten(), null, List.of());
         }
-        var reply = model.answer(LawPrompt.build(question, rewritten, sources));
+        var reply = model.answer(LawPrompt.build(question, retrieved.rewritten(), sources));
         var answer = AnswerVerifier.verify(reply, sources);
         // trả lời sai thì nhìn dòng này biết ngay lỗi ở khâu tìm hay khâu model
         log.info("Law ask: status={} retrieved={} cited={}", answer.status(),
-                sources.stream().map(LawDetail::citation).toList(), reply.sources());
+                sources.stream().map(LawDetail::citation).toList(),
+                reply.parts().stream().map(ModelAnswer.Part::sources).toList());
         if (answer.status() == LawAnswer.Status.UNVERIFIED) {
-            log.warn("Law ask: rejected model answer: {}", reply.answer());
+            log.warn("Law ask: rejected model answer: {}", reply.parts());
         }
         return answer;
     }

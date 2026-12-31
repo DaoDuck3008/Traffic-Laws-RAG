@@ -17,36 +17,44 @@ Chốt ngày 30/12/2026. Mục tiêu chính: **học RAG** và Elasticsearch qua
 
 MySQL là nguồn dữ liệu gốc. Index Elasticsearch phải dựng lại được từ MySQL.
 
-## Giai đoạn 1: bản đầu
+## Lộ trình
 
-- Dữ liệu: Nghị định 168/2024, **chỉ Điều 6 (ô tô) và Điều 7 (xe máy)**, kèm phần sửa đổi của Nghị định 238/2026.
-- Câu hỏi: mức phạt và trừ điểm giấy phép lái xe.
+Cập nhật ngày 31/12/2026. Chỉ sang giai đoạn sau khi có lý do đo được.
+
+| # | Giai đoạn | Làm gì | Xong khi |
+|---|---|---|---|
+| 1 | Xử phạt xe máy, ô tô | Điều 7 (đã xong), Điều 6, phân biệt loại xe | Không lẫn mức phạt giữa hai loại xe |
+| 2 | Đưa cho người dùng thử | Giao diện chat đơn giản, lưu câu hỏi, nút đúng/sai, xử lý khi Ollama tắt | Có câu hỏi thật từ người khác |
+| 3 | Thêm quy tắc | Luật Trật tự, an toàn giao thông đường bộ (bản hợp nhất), các điều còn lại của Nghị định 168, tốc độ và khoảng cách | Trả lời được cả "có được phép không" lẫn "phạt bao nhiêu" |
+| 4 | Agentic RAG | Tool tìm luật, đọc điều khoản; hội thoại nhiều lượt | Câu nhiều ý đúng hơn RAG thường |
+| 5 | Biển báo và ảnh | 5a: nạp QCVN 41 dạng chữ. 5b: nhận ảnh | Nhận đúng biển, trích đúng quy định |
+| 6 | Mở rộng | Luật Đường bộ 35/2024 (hạ tầng, vận tải) và văn bản hướng dẫn | |
+
+### Giai đoạn 1
+
+- Dữ liệu: Điều 6 và Điều 7 của Nghị định 168/2024, kèm phần sửa đổi của Nghị định 238/2026.
 - Một câu hỏi, một câu trả lời, có trích dẫn Điều, Khoản, Điểm. Không tìm thấy thì nói không biết.
-- Chỉ có API, chưa làm giao diện.
-- Chưa dùng tool calling.
+- Chỉ có API, luồng cố định: viết lại câu hỏi, tìm, trả lời, kiểm tra trích dẫn.
 
-Các bước:
+### Khi nào làm Agentic RAG
 
-1. Dựng project từ template (JPA, Elasticsearch; không cache, Kafka).
-2. Chia đoạn theo Điều, Khoản, Điểm; lưu MySQL. Mỗi chunk tự đọc hiểu được, có trường đối tượng áp dụng (một chunk có thể có nhiều đối tượng).
-3. Soạn khoảng 30 câu hỏi mẫu kèm đáp án.
-4. Tạo embedding, đánh index, tìm bằng vector. Đo: đoạn đúng có nằm trong top 5 không.
-5. Thêm tìm từ khóa, gộp hai kết quả bằng RRF trong Java, đo lại.
-6. Ghép DeepSeek sinh câu trả lời.
+Cần đủ cả hai:
 
-Xong khi: chạy được bộ câu hỏi mẫu và biết tỉ lệ tìm đúng, trả lời đúng.
+1. Có nhiều nguồn để chọn: cả quy tắc lẫn mức phạt (sau giai đoạn 3).
+2. RAG thường sai rõ trên 10 đến 15 câu nhiều lỗi hoặc cần đọc hai văn bản.
 
-## Giai đoạn sau
+### Khi nào nhận ảnh
 
-| Thứ tự | Nội dung |
-|---|---|
-| 2 | Các điều còn lại của Nghị định 168 (xe đạp, người đi bộ, xe máy chuyên dùng, chủ xe...); Luật Trật tự, an toàn giao thông đường bộ (bản hợp nhất) |
-| 3 | Tốc độ, khoảng cách an toàn |
-| 4 | Biển báo (QCVN 41), gồm xử lý hình ảnh |
-| 5 | Xếp hạng lại bằng `bge-reranker-v2-m3` |
-| 6 | Hội thoại nhiều lượt; tool calling (nhiều hành vi, dẫn chiếu, cộng mức phạt) |
-| 7 | Giao diện |
-| 8 | Luật Đường bộ 35/2024 (hạ tầng, vận tải) và văn bản hướng dẫn |
+Sau khi đã nạp dữ liệu biển báo dạng chữ. Model đọc ảnh thành mã và tên biển, rồi đi tiếp luồng tìm kiếm như câu hỏi thường. Ảnh có thể lộ biển số, mặt người: cần xử lý trước khi gửi ra ngoài.
+
+### Nếu thời gian có hạn
+
+Ưu tiên 1, 2, 4; giai đoạn 3 chỉ nạp một phần nhỏ Luật để đủ điều kiện cho giai đoạn 4.
+
+### Chỉ làm khi đo thấy cần
+
+- Xếp hạng lại bằng `bge-reranker-v2-m3`: khi đoạn đúng thường được tìm ra nhưng đứng thấp.
+- Bảng từ lóng: chỉ vài từ đã đo thấy các cách khác vẫn sai.
 
 Spring AI: tùy chọn, viết lại một phần để so sánh sau khi đã hiểu cách tự làm.
 
@@ -69,6 +77,7 @@ Chốt: **Elasticsearch làm vector database** (`dense_vector`, kNN) kiêm tìm 
 | `law_document` | Mỗi văn bản một dòng |
 | `law_chunk` | Mỗi điểm một dòng (khoản không có điểm thì cả khoản), dùng chung cho mọi loại nội dung |
 | `law_penalty` | Mức phạt, trừ điểm, tước bằng; chỉ đoạn xử phạt mới có |
+| `law_question` | Các cách hỏi đời thường sinh sẵn cho từng đoạn, dùng để tìm |
 
 - Migration: `V2__create_law_tables.sql`.
 - Đoạn `BO_SUNG` (khoản tước bằng, trừ điểm) lưu trong MySQL, số liệu chép vào `law_penalty` của đoạn vi phạm, không đưa vào Elasticsearch.

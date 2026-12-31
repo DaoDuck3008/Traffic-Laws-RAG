@@ -15,6 +15,7 @@ public final class LawPrompt {
             var source = sources.get(i);
             // đánh số để model trích dẫn bằng số, code dễ kiểm tra hơn là so chữ
             prompt.append("\n[").append(i + 1).append("] ").append(source.citation()).append('\n')
+                    .append(Vehicle.in(source.subjects()).map(v -> "Loại xe: " + v.label() + "\n").orElse(""))
                     .append(source.context()).append('\n')
                     .append("Hành vi: ").append(source.content()).append('\n')
                     .append(describe(source.penalty()));

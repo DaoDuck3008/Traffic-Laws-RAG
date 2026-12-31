@@ -25,6 +25,12 @@ public interface LawRepositoryPort {
      */
     boolean amend(String documentCode, String amendedBy, LocalDate effectiveFrom, LawAmendment amendment);
 
+    /** Dòng "Điều 6. ..." đầy đủ của điều, articleCitation dạng "Điều 6". */
+    String findArticleHeading(String documentCode, String articleCitation);
+
+    /** Thêm các đoạn mới vào một điều đã có, trả về false nếu đã thêm rồi. */
+    boolean addChunks(String documentCode, String amendedBy, LocalDate effectiveFrom, List<LawEntry> entries);
+
     void saveQuestions(UUID chunkId, List<String> questions);
 
     /** Giữ đúng thứ tự của ids. */

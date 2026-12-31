@@ -2,6 +2,7 @@ package com.example.tlrag.application.service;
 
 import com.example.tlrag.application.port.inbound.LawImportUseCase;
 import com.example.tlrag.application.port.outbound.LawRepositoryPort;
+import com.example.tlrag.domain.model.ClauseReferences;
 import com.example.tlrag.domain.model.LawDocument;
 import com.example.tlrag.domain.model.LawTextParser;
 import com.example.tlrag.domain.model.PenaltyExtractor;
@@ -23,7 +24,7 @@ public class LawImportService implements LawImportUseCase {
     @Transactional
     public int importArticle(LawDocument document, String text, List<String> subjects) {
         // bước 1: chữ thô thành danh sách đoạn
-        var chunks = new LawTextParser().parse(text);
+        var chunks = ClauseReferences.resolve(new LawTextParser().parse(text));
         // đã nạp điều này rồi thì bỏ qua, chạy lại không bị nhân đôi.
         // Đổi lại: sửa file .txt xong phải xóa dữ liệu cũ mới nạp lại được
         if (chunks.isEmpty() || repository.existsArticle(document.code(), chunks.getFirst().article())) {

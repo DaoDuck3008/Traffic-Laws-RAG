@@ -10,30 +10,37 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 
 /**
- * Đo câu trả lời của DeepSeek trên bộ câu hỏi mẫu, mỗi lần chạy tốn khoảng 36 lượt gọi có
- * tính tiền. Chạy từ gốc project khi app đang chạy: java scripts/EvalAnswer.java [url]
+ * Đo câu trả lời của DeepSeek trên bộ câu hỏi mẫu, mỗi lần chạy tốn khoảng 68 lượt gọi có
+ * tính tiền. Chạy từ gốc project khi app đang chạy: java scripts/EvalAnswer.java [url] [tên bộ]
  */
 public class EvalAnswer {
 
-    private static final Pattern CITATION = Pattern.compile("\"citation\":\"Điểm (\\p{L}) khoản (\\d+) Điều 7\"");
+    // "Điểm c khoản 7 Điều 7" thành 7c, "Điểm b khoản 9 Điều 6" thành 6.9b, "Khoản 8 Điều 6" thành 6.k8
+    private static final Pattern CITATION =
+            Pattern.compile("\"citation\":\"(?:Điểm (\\p{L}) k|K)hoản (\\d+[a-zđ]?) Điều (\\d+)\"");
+    private static final Pattern CITED_IN_TEXT = Pattern.compile("(?:điểm [a-zđ] )?khoản \\d+[a-zđ]? điều \\d+");
     private static final Pattern STATUS = Pattern.compile("\"status\":\"(\\w+)\"");
     private static final Pattern ANSWER = Pattern.compile("\"answer\":\"((?:[^\"\\\\]|\\\\.)*)\"");
 
     public static void main(String[] args) throws Exception {
         useUtf8();
-        String base = args.length > 0 ? args[0] : "http://localhost:8080";
+        var options = Arrays.asList(args);
+        String base = options.stream().filter(arg -> arg.startsWith("http")).findFirst().orElse("http://localhost:8080");
         var token = new ProcessBuilder("java", "scripts/DevToken.java").start();
         String jwt = new String(token.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
         var client = HttpClient.newHttpClient();
         var tasks = new ArrayList<Callable<String>>();
-        for (String line : Files.readAllLines(Path.of("eval/cau-hoi-tra-loi.tsv"))) {
-            if (!line.isBlank() && !line.startsWith("#")) {
-                tasks.add(() -> check(client, base, jwt, line.split("\t", -1)));
+        for (String file : files(options, "eval/cau-hoi-tra-loi.tsv", "eval/cau-hoi-o-to.tsv")) {
+            for (String line : Files.readAllLines(Path.of(file))) {
+                if (!line.isBlank() && !line.startsWith("#")) {
+                    tasks.add(() -> check(client, base, jwt, line.split("\t", -1)));
+                }
             }
         }
         int passed = 0;
@@ -58,13 +65,15 @@ public class EvalAnswer {
         }
         String status = first(STATUS, response.body());
         String answer = first(ANSWER, response.body());
-        var cited = CITATION.matcher(response.body()).results().map(m -> m.group(2) + m.group(1)).toList();
+        var cited = keys(response.body());
         var missing = new ArrayList<String>();
-        var expected = Arrays.asList(question[1].split("\\|"));
         // "KHONG_BIET|7c": nói không biết hoặc trả lời đúng theo 7c đều được
-        if (!(expected.contains("KHONG_BIET") && status.equals("NOT_FOUND"))) {
-            if (cited.stream().noneMatch(expected::contains)) {
-                missing.add("cần " + question[1]);
+        if (!(question[1].contains("KHONG_BIET") && status.equals("NOT_FOUND"))) {
+            // "6.9b & 7c": phải trích cả hai
+            for (String group : question[1].split(" & ")) {
+                if (cited.stream().noneMatch(Arrays.asList(group.split("\\|"))::contains)) {
+                    missing.add("cần " + group);
+                }
             }
             for (String part : question[2].split("\\|")) {
                 if (!answer.contains(part)) {
@@ -72,13 +81,37 @@ public class EvalAnswer {
                 }
             }
         }
+        // căn cứ viết trong lời văn cũng phải nằm trong danh sách nguồn
+        CITED_IN_TEXT.matcher(answer.toLowerCase()).results()
+                .map(m -> m.group())
+                .filter(text -> !response.body().toLowerCase().contains("\"citation\":\"" + text + "\""))
+                .distinct()
+                .forEach(text -> missing.add("căn cứ sai: " + text));
         return (missing.isEmpty() ? "ĐÚNG  " : "SAI   ") + question[0] + " → " + status + " " + cited
-                + (missing.isEmpty() ? "" : "\n        thiếu: " + missing) + "\n        " + answer;
+                + (missing.isEmpty() ? "" : "\n        lỗi: " + missing)
+                + "\n        " + answer.replace("\\n", "\n        ");
+    }
+
+    private static List<String> keys(String body) {
+        return CITATION.matcher(body).results()
+                .map(m -> (m.group(3).equals("7") ? "" : m.group(3) + ".")
+                        + (m.group(1) == null ? "k" + m.group(2) : m.group(2) + m.group(1)))
+                .toList();
     }
 
     private static String first(Pattern pattern, String text) {
         var matcher = pattern.matcher(text);
         return matcher.find() ? matcher.group(1) : "";
+    }
+
+    /** Không nêu tên bộ thì đo tất cả; nêu "o-to" thì chỉ đo file có chữ đó trong tên. */
+    private static List<String> files(List<String> options, String... all) {
+        var names = options.stream().filter(arg -> !arg.startsWith("http") && !arg.startsWith("--")).toList();
+        var chosen = Arrays.stream(all).filter(file -> names.isEmpty() || names.stream().anyMatch(file::contains)).toList();
+        if (chosen.isEmpty()) {
+            throw new IllegalArgumentException("Không có bộ câu hỏi nào khớp " + names);
+        }
+        return chosen;
     }
 
     /** Cửa sổ lệnh Windows mặc định không đọc UTF-8 nên tiếng Việt bị vỡ, phải đổi cả hai phía. */

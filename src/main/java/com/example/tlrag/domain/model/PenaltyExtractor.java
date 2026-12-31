@@ -3,6 +3,7 @@ package com.example.tlrag.domain.model;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Một hành vi bị phạt nằm rải ở hai chỗ: tiền phạt ở câu dẫn của khoản, còn trừ điểm,
@@ -16,7 +17,7 @@ public final class PenaltyExtractor {
     private static final Pattern REFERENCES = Pattern.compile("quy định tại (.+?) Điều này");
     // một nhóm = 0 hay nhiều "điểm x," rồi đến "khoản N"
     private static final Pattern GROUP =
-            Pattern.compile("((?:điểm [a-zđ],?\\s*)*)khoản (\\d+)");
+            Pattern.compile("((?:điểm [a-zđ],?\\s*)*)khoản (\\d+(?:[a-zđ](?!\\p{L}))?)");
     // (?!\p{L}): sau chữ cái không được là chữ cái nữa
     private static final Pattern POINT_REF = Pattern.compile("điểm ([a-zđ])(?!\\p{L})");
     private static final Pattern POINTS = Pattern.compile("bị trừ điểm giấy phép lái xe (\\d+) điểm");
@@ -41,8 +42,9 @@ public final class PenaltyExtractor {
     private Penalty base(LawChunk chunk) {
         var fine = FINE.matcher(chunk.clauseText());
         boolean fined = fine.find();
-        // khoản tịch thu phương tiện không có tiền phạt
-        String extra = chunk.clauseText().startsWith("Tịch thu phương tiện") ? "Tịch thu phương tiện" : null;
+        // hai loại khoản không có tiền phạt
+        String extra = Stream.of("Tịch thu phương tiện", "Phạt cảnh cáo")
+                .filter(chunk.clauseText()::startsWith).findFirst().orElse(null);
         return new Penalty(fined ? money(fine.group(1)) : null, fined ? money(fine.group(2)) : null,
                 null, null, null, extra);
     }
@@ -59,7 +61,7 @@ public final class PenaltyExtractor {
         // ví dụ "điểm b khoản 7, điểm c khoản 9" ra hai nhóm: (b, 7) và (c, 9)
         var groups = GROUP.matcher(references.group(1));
         while (groups.find()) {
-            int clause = Integer.parseInt(groups.group(2));
+            String clause = groups.group(2);
             var points = POINT_REF.matcher(groups.group(1)).results().map(m -> m.group(1)).toList();
             if (points.isEmpty()) {
                 // chỉ ghi "khoản 5": áp dụng cho mọi điểm của khoản đó
@@ -71,13 +73,13 @@ public final class PenaltyExtractor {
     }
 
     /** Tìm đoạn đúng khoản, đúng điểm (point = null là cả khoản) rồi gắn hình phạt. */
-    private void update(List<LawEntry> entries, int clause, String point, String text) {
+    private void update(List<LawEntry> entries, String clause, String point, String text) {
         boolean found = false;
         for (int i = 0; i < entries.size(); i++) {
             var entry = entries.get(i);
             var chunk = entry.chunk();
             // penalty null là đoạn bổ sung (khoản 12, 13), không gắn vào chúng
-            if (entry.penalty() != null && chunk.clause() == clause
+            if (entry.penalty() != null && chunk.clause().equals(clause)
                     && (point == null || point.equals(chunk.point()))) {
                 entries.set(i, new LawEntry(chunk, merge(entry.penalty(), text)));
                 found = true;

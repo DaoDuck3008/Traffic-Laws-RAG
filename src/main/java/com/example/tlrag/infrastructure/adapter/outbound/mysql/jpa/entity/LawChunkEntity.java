@@ -28,7 +28,7 @@ public class LawChunkEntity {
     private String chunkType;
     private String citation;
     private Integer article;
-    private Integer clause;
+    private String clause;
     private String point;
 
     @Column(columnDefinition = "text")

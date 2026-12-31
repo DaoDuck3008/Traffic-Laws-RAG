@@ -11,6 +11,8 @@ interface LawChunkJpaRepository extends JpaRepository<LawChunkEntity, UUID> {
 
     boolean existsByDocumentIdAndArticle(UUID documentId, Integer article);
 
+    Optional<LawChunkEntity> findFirstByDocumentIdAndArticleOrderById(UUID documentId, Integer article);
+
     Optional<LawChunkEntity> findByDocumentIdAndCitationAndEffectiveToIsNull(UUID documentId, String citation);
 
     List<LawChunkEntity> findByChunkTypeOrderById(String chunkType);

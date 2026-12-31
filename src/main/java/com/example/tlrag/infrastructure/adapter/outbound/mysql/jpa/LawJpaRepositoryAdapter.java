@@ -48,39 +48,67 @@ class LawJpaRepositoryAdapter implements LawRepositoryPort {
         var documentId = documents.findByCode(document.code())
                 .orElseGet(() -> documents.save(toEntity(document)))
                 .getId();
-        for (var entry : entries) {
-            var chunk = entry.chunk();
-            var entity = new LawChunkEntity();
-            // UUIDv7 tăng theo thời gian nên id giữ đúng thứ tự trong văn bản
-            entity.setId(UuidCreator.getTimeOrderedEpoch());
-            entity.setDocumentId(documentId);
-            // BO_SUNG vẫn lưu để đối chiếu nguồn, nhưng sau này không đưa vào tìm kiếm
-            entity.setChunkType(chunk.supplementary() ? "BO_SUNG" : "VI_PHAM");
-            entity.setCitation(chunk.citation());
-            entity.setArticle(chunk.article());
-            entity.setClause(chunk.clause());
-            entity.setPoint(chunk.point());
-            entity.setContent(chunk.content());
-            entity.setContext(chunk.context());
-            entity.setSubjects(subjects);
-            entity.setEffectiveFrom(document.effectiveFrom());
-            entity.setCreatedAt(clock.instant());
-            chunks.save(entity);
+        entries.forEach(entry -> insert(documentId, entry, subjects, document.effectiveFrom(), null));
+    }
 
-            // chỉ đoạn vi phạm mới có dòng law_penalty, chung id với đoạn
-            var penalty = entry.penalty();
-            if (penalty != null) {
-                var row = new LawPenaltyEntity();
-                row.setChunkId(entity.getId());
-                row.setFineMin(penalty.fineMin());
-                row.setFineMax(penalty.fineMax());
-                row.setPointsDeducted(penalty.pointsDeducted());
-                row.setSuspendMinMonths(penalty.suspendMinMonths());
-                row.setSuspendMaxMonths(penalty.suspendMaxMonths());
-                row.setExtraPenalty(penalty.extraPenalty());
-                penalties.save(row);
-            }
+    private void insert(UUID documentId, LawEntry entry, List<String> subjects, LocalDate effectiveFrom,
+            String amendedBy) {
+        var chunk = entry.chunk();
+        var entity = new LawChunkEntity();
+        // UUIDv7 tăng theo thời gian nên id giữ đúng thứ tự trong văn bản
+        entity.setId(UuidCreator.getTimeOrderedEpoch());
+        entity.setDocumentId(documentId);
+        // BO_SUNG vẫn lưu để đối chiếu nguồn, nhưng không đưa vào tìm kiếm
+        entity.setChunkType(chunk.supplementary() ? "BO_SUNG" : "VI_PHAM");
+        entity.setCitation(chunk.citation());
+        entity.setArticle(chunk.article());
+        entity.setClause(chunk.clause());
+        entity.setPoint(chunk.point());
+        entity.setContent(chunk.content());
+        entity.setContext(chunk.context());
+        entity.setSubjects(subjects);
+        entity.setEffectiveFrom(effectiveFrom);
+        entity.setAmendedBy(amendedBy);
+        entity.setCreatedAt(clock.instant());
+        chunks.save(entity);
+
+        // chỉ đoạn vi phạm mới có dòng law_penalty, chung id với đoạn
+        var penalty = entry.penalty();
+        if (penalty != null) {
+            var row = new LawPenaltyEntity();
+            row.setChunkId(entity.getId());
+            row.setFineMin(penalty.fineMin());
+            row.setFineMax(penalty.fineMax());
+            row.setPointsDeducted(penalty.pointsDeducted());
+            row.setSuspendMinMonths(penalty.suspendMinMonths());
+            row.setSuspendMaxMonths(penalty.suspendMaxMonths());
+            row.setExtraPenalty(penalty.extraPenalty());
+            penalties.save(row);
         }
+    }
+
+    @Override
+    public String findArticleHeading(String documentCode, String articleCitation) {
+        return articleChunk(documentCode, Integer.parseInt(articleCitation.replace("Điều ", "")))
+                .getContext().lines().findFirst().orElseThrow();
+    }
+
+    @Override
+    public boolean addChunks(String documentCode, String amendedBy, LocalDate effectiveFrom, List<LawEntry> entries) {
+        var sibling = articleChunk(documentCode, entries.getFirst().chunk().article());
+        if (chunks.findByDocumentIdAndCitationAndEffectiveToIsNull(sibling.getDocumentId(),
+                entries.getFirst().chunk().citation()).isPresent()) {
+            return false;
+        }
+        entries.forEach(entry -> insert(sibling.getDocumentId(), entry, List.copyOf(sibling.getSubjects()),
+                effectiveFrom, amendedBy));
+        return true;
+    }
+
+    private LawChunkEntity articleChunk(String documentCode, int article) {
+        return documents.findByCode(documentCode)
+                .flatMap(document -> chunks.findFirstByDocumentIdAndArticleOrderById(document.getId(), article))
+                .orElseThrow(() -> new IllegalStateException("Chưa nạp Điều " + article + " của " + documentCode));
     }
 
     @Override
@@ -161,7 +189,7 @@ class LawJpaRepositoryAdapter implements LawRepositoryPort {
                     var chunk = found.get(id);
                     var fine = fines.get(id);
                     return new LawDetail(id, chunk.getCitation(), chunk.getContext(), chunk.getContent(),
-                            chunk.getAmendedBy(),
+                            chunk.getSubjects(), chunk.getAmendedBy(),
                             fine == null ? null
                                     : new Penalty(fine.getFineMin(), fine.getFineMax(), fine.getPointsDeducted(),
                                             fine.getSuspendMinMonths(), fine.getSuspendMaxMonths(),

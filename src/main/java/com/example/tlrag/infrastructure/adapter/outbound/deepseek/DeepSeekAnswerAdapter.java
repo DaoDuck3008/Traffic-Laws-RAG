@@ -25,8 +25,11 @@ class DeepSeekAnswerAdapter implements AnswerModelPort {
     @Override
     public ModelAnswer answer(String prompt) {
         var node = client.complete(systemPrompt, prompt, MAX_TOKENS);
-        var sources = node.path("sources").values().stream().map(value -> value.asInt(0)).toList();
+        var parts = node.path("parts").values().stream()
+                .map(part -> new ModelAnswer.Part(part.path("text").asString(""),
+                        part.path("sources").values().stream().map(value -> value.asInt(0)).toList()))
+                .toList();
         return new ModelAnswer(node.path("found").asBoolean(false), node.path("understood").asString(""),
-                node.path("answer").asString(""), sources);
+                parts);
     }
 }
