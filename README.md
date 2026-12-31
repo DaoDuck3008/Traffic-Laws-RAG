@@ -81,6 +81,18 @@ Trên PowerShell, dùng `.\mvnw.cmd spring-boot:run`.
 | http://localhost:8080/swagger-ui.html | tài liệu API   |
 | http://localhost:8080/actuator/health | tình trạng app |
 
+### Chạy giao diện web
+
+Mã nguồn nằm trong [web/](web/README.md) (Next.js, cần Node 22 trở lên). Khi backend đang chạy:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Mở http://127.0.0.1:3000.
+
 ### Gọi thử API
 
 Mọi API cần token. Script sau sinh token dùng được 1 giờ, chỉ dành cho máy local:

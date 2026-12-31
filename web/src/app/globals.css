@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@import "react-toastify/dist/ReactToastify.css";
+
+:root {
+  color-scheme: light;
+  --toastify-color-success: #1f6b3a;
+  --toastify-color-warning: #8a5a00;
+  --toastify-color-error: #b3202a;
+  --toastify-font-family: var(--font-be-vietnam), system-ui, sans-serif;
+  --toastify-toast-bd-radius: 8px;
+}
+
+/* Màu lấy từ biển báo Việt Nam: xanh hiệu lệnh, đỏ cấm, vàng cảnh báo. */
+@theme inline {
+  --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
+}
+
+@theme {
+  --color-primary: #0b4f9e;
+  --color-primary-hover: #083f80;
+  --color-primary-soft: #e8f0f9;
+  --color-focus: #0b4f9e;
+  --color-foreground: #18212b;
+  --color-muted: #52606d;
+  --color-canvas: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-line: #d5dce3;
+  --color-control: #8595a5;
+  --color-stone: #c4242e;
+  --color-mark: #f2b705;
+  --color-success: #1f6b3a;
+  --color-success-soft: #e2f2e7;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fdf1cf;
+  --color-danger: #b3202a;
+  --color-danger-soft: #fbe5e6;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-composer: 24px;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-[15px] leading-relaxed text-foreground antialiased;
+  }
+
+  button,
+  a,
+  textarea,
+  input {
+    @apply transition-colors;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-focus;
+  }
+}

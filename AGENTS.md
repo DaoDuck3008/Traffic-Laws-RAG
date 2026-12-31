@@ -1,6 +1,6 @@
 # Quy tắc làm việc trong project
 
-Backend Java 21, Spring Boot, MySQL, theo Hexagonal Architecture, một Maven module. Khi không chắc viết thế nào, xem cách phần luật (`Law*`) làm.
+Backend Java 21, Spring Boot, MySQL, theo Hexagonal Architecture, một Maven module. Giao diện Next.js nằm trong `web/`, theo quy tắc riêng ở `web/AGENTS.md` và `web/README.md`. Khi không chắc viết thế nào, xem cách phần luật (`Law*`) làm.
 
 ## Kiến trúc
 
