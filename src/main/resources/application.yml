@@ -33,6 +33,9 @@ app:
   ollama:
     base-url: http://localhost:11434
     embedding-model: bge-m3
+  deepseek:
+    base-url: https://api.deepseek.com
+    model: deepseek-flash
 
 management:
   # tìm kiếm sập thì app vẫn phục vụ được, nên không tính vào health

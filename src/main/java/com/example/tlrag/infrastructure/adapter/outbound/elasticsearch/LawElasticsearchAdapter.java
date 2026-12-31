@@ -78,14 +78,13 @@ class LawElasticsearchAdapter implements LawSearchPort {
         }
     }
 
-    @Override
     /** Tìm theo nghĩa: các đoạn có vector gần vector câu hỏi nhất. */
+    @Override
     public List<UUID> searchByVector(List<Float> vector, String subject, int limit) {
         try {
             return ids(client.search(s -> s.index(index)
-                    // kNN tìm gần đúng cho nhanh: numCandidates là số đoạn được xét, lớn hơn thì
-                    // chính xác hơn
-                    // nhưng chậm hơn. Hiện có 65 đoạn, 100 là xét gần như tất cả
+                    // index flat so với mọi đoạn nên kết quả chính xác. numCandidates
+                    // chỉ đáng kể khi dữ liệu lớn và chuyển sang HNSW
                     .knn(k -> k.field("embedding").queryVector(vector).k(limit)
                             .numCandidates(Math.max(100, limit))
                             // lọc ngay trong lúc tìm: lọc sau thì có thể không còn đủ số đoạn cần trả
@@ -97,10 +96,10 @@ class LawElasticsearchAdapter implements LawSearchPort {
         }
     }
 
-    @Override
     /**
      * Tìm theo chữ: đoạn chứa nhiều từ của câu hỏi, từ càng hiếm càng nhiều điểm.
      */
+    @Override
     public List<UUID> searchByKeyword(String query, String subject, int limit) {
         try {
             return ids(client.search(s -> s.index(index)

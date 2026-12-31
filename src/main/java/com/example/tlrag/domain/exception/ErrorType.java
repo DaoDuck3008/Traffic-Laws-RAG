@@ -5,5 +5,5 @@ package com.example.tlrag.domain.exception;
  * ...).
  */
 public enum ErrorType {
-    INVALID, NOT_FOUND, CONFLICT, FORBIDDEN
+    INVALID, NOT_FOUND, CONFLICT, FORBIDDEN, UNAVAILABLE
 }

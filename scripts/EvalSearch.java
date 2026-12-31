@@ -1,3 +1,6 @@
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -19,6 +22,7 @@ public class EvalSearch {
     private static final Pattern CITATION = Pattern.compile("\"citation\":\"Điểm (\\p{L}) khoản (\\d+) Điều 7\"");
 
     public static void main(String[] args) throws Exception {
+        useUtf8();
         String base = args.length > 0 ? args[0] : "http://localhost:8080";
         var token = new ProcessBuilder("java", "scripts/DevToken.java").start();
         String jwt = new String(token.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
@@ -54,5 +58,13 @@ public class EvalSearch {
             System.out.printf("%-8s top1 %d/%d  top5 %d/%d%n", mode, top1, questions.size(), top5, questions.size());
             misses.forEach(miss -> System.out.println("    trượt: " + miss));
         }
+    }
+
+    /** Cửa sổ lệnh Windows mặc định không đọc UTF-8 nên tiếng Việt bị vỡ, phải đổi cả hai phía. */
+    private static void useUtf8() throws Exception {
+        if (System.getProperty("os.name").startsWith("Windows")) {
+            new ProcessBuilder("cmd", "/c", "chcp 65001 >nul").inheritIO().start().waitFor();
+        }
+        System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
     }
 }

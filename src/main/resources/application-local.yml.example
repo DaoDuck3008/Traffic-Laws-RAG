@@ -36,6 +36,10 @@ app:
   ollama:
     base-url: http://localhost:11434
     embedding-model: bge-m3
+  deepseek:
+    base-url: https://api.deepseek.com
+    model: deepseek-flash
+    api-key: your-deepseek-api-key
   security:
     jwt:
       # tối thiểu 32 ký tự
