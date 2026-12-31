@@ -1,0 +1,32 @@
+{
+  "settings": {
+    "number_of_replicas": 0,
+    "analysis": {
+      "analyzer": {
+        "folding": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "asciifolding"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "text": {
+        "type": "text",
+        "fields": { "folded": { "type": "text", "analyzer": "folding" } }
+      },
+      "embedding": {
+        "type": "dense_vector",
+        "dims": 1024,
+        "index": true,
+        "similarity": "cosine",
+        "index_options": { "type": "flat" }
+      },
+      "subjects": { "type": "keyword" },
+      "effectiveFrom": { "type": "date" },
+      "effectiveTo": { "type": "date" }
+    }
+  }
+}

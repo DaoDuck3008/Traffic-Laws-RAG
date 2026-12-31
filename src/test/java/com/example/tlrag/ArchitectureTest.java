@@ -38,7 +38,5 @@ class ArchitectureTest {
     static final ArchRule controllers_use_input_ports_only = noClasses()
             .that().resideInAPackage("com.example.tlrag.infrastructure.adapter.inbound.web.controller..")
             .should().dependOnClassesThat().resideInAnyPackage(
-                    "com.example.tlrag.application.service..", "com.example.tlrag.application.port.outbound..")
-            // chưa có controller nào
-            .allowEmptyShould(true);
+                    "com.example.tlrag.application.service..", "com.example.tlrag.application.port.outbound..");
 }

@@ -1,8 +1,11 @@
 package com.example.tlrag.infrastructure.adapter.outbound.mysql.jpa;
 
 import com.example.tlrag.application.port.outbound.LawRepositoryPort;
+import com.example.tlrag.domain.model.LawDetail;
 import com.example.tlrag.domain.model.LawDocument;
 import com.example.tlrag.domain.model.LawEntry;
+import com.example.tlrag.domain.model.Penalty;
+import com.example.tlrag.domain.model.SearchableChunk;
 import com.example.tlrag.infrastructure.adapter.outbound.mysql.jpa.entity.LawChunkEntity;
 import com.example.tlrag.infrastructure.adapter.outbound.mysql.jpa.entity.LawDocumentEntity;
 import com.example.tlrag.infrastructure.adapter.outbound.mysql.jpa.entity.LawPenaltyEntity;
@@ -12,6 +15,9 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** Hiện thực port bằng JPA: đổi model của domain thành ba bảng. */
 @Repository
@@ -70,6 +76,35 @@ class LawJpaRepositoryAdapter implements LawRepositoryPort {
                 penalties.save(row);
             }
         }
+    }
+
+    @Override
+    public List<SearchableChunk> findSearchable() {
+        return chunks.findByChunkTypeOrderById("VI_PHAM").stream()
+                .map(c -> new SearchableChunk(c.getId(), c.getContext(), c.getContent(), c.getSubjects(),
+                        c.getEffectiveFrom(), c.getEffectiveTo()))
+                .toList();
+    }
+
+    @Override
+    public List<LawDetail> findDetails(List<UUID> ids) {
+        var found = chunks.findAllById(ids).stream()
+                .collect(Collectors.toMap(LawChunkEntity::getId, Function.identity()));
+        var fines = penalties.findAllById(ids).stream()
+                .collect(Collectors.toMap(LawPenaltyEntity::getChunkId, Function.identity()));
+        // findAllById không giữ thứ tự nên duyệt theo ids; id còn trong index mà đã mất trong DB thì bỏ qua
+        return ids.stream()
+                .filter(found::containsKey)
+                .map(id -> {
+                    var chunk = found.get(id);
+                    var fine = fines.get(id);
+                    return new LawDetail(id, chunk.getCitation(), chunk.getContext(), chunk.getContent(),
+                            fine == null ? null
+                                    : new Penalty(fine.getFineMin(), fine.getFineMax(), fine.getPointsDeducted(),
+                                            fine.getSuspendMinMonths(), fine.getSuspendMaxMonths(),
+                                            fine.getExtraPenalty()));
+                })
+                .toList();
     }
 
     private LawDocumentEntity toEntity(LawDocument document) {
