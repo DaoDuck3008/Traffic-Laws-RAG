@@ -43,16 +43,15 @@ public class LawAnswerService implements LawAnswerUseCase {
     private final Clock clock;
 
     @Override
-    public Asked ask(String question, String subject) {
+    public LawAnswer ask(String question, String subject) {
         var userId = RequestContextHolder.get().orElseThrow().userId();
         requireQuota(userId);
         var started = clock.instant();
         var retrieved = search.retrieve(question, subject, SOURCES);
         var answer = answer(question, retrieved);
-        var id = UuidCreator.getTimeOrderedEpoch();
-        save(new AnswerLog(id, userId, question, answer, retrieved.sources(),
+        save(new AnswerLog(UuidCreator.getTimeOrderedEpoch(), userId, question, answer, retrieved.sources(),
                 (int) Duration.between(started, clock.instant()).toMillis(), started));
-        return new Asked(id, answer);
+        return answer;
     }
 
     private LawAnswer answer(String question, RetrievedLaw retrieved) {

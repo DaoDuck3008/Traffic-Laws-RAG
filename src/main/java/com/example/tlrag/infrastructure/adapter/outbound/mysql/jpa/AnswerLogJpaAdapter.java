@@ -8,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Repository
 @RequiredArgsConstructor
@@ -39,15 +38,5 @@ class AnswerLogJpaAdapter implements AnswerLogPort {
     @Override
     public long countSince(String userId, Instant from) {
         return repository.countByUserIdAndCreatedAtGreaterThanEqual(userId, from);
-    }
-
-    @Override
-    public boolean rate(UUID answerId, String userId, boolean correct, String note) {
-        return repository.findByIdAndUserId(answerId, userId).map(entity -> {
-            entity.setCorrect(correct);
-            entity.setFeedbackNote(note);
-            repository.save(entity);
-            return true;
-        }).orElse(false);
     }
 }

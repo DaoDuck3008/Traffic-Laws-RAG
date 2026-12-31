@@ -37,7 +37,5 @@ public class AnswerLogEntity {
     private List<String> cited;
 
     private Integer durationMs;
-    private Boolean correct;
-    private String feedbackNote;
     private Instant createdAt;
 }
