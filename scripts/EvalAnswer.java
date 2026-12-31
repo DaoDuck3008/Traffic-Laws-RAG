@@ -117,8 +117,20 @@ public class EvalAnswer {
     /** Cửa sổ lệnh Windows mặc định không đọc UTF-8 nên tiếng Việt bị vỡ, phải đổi cả hai phía. */
     private static void useUtf8() throws Exception {
         if (System.getProperty("os.name").startsWith("Windows")) {
-            new ProcessBuilder("cmd", "/c", "chcp 65001 >nul").inheritIO().start().waitFor();
+            var current = new ProcessBuilder("cmd", "/c", "chcp").redirectInput(ProcessBuilder.Redirect.INHERIT).start();
+            var before = new String(current.getInputStream().readAllBytes()).replaceAll("\\D", "");
+            chcp("65001");
+            // trả lại như cũ khi xong: bảng mã là của cả cửa sổ, để lại thì gõ lệnh sau có thể bị lỗi hiển thị
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> chcp(before)));
         }
         System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
+    }
+
+    private static void chcp(String codePage) {
+        try {
+            new ProcessBuilder("cmd", "/c", "chcp " + codePage + " >nul").inheritIO().start().waitFor();
+        } catch (Exception e) {
+            // chỉ ảnh hưởng hiển thị, không đáng làm hỏng kết quả đo
+        }
     }
 }

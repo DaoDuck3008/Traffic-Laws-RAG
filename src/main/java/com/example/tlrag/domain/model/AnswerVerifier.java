@@ -1,7 +1,6 @@
 package com.example.tlrag.domain.model;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -39,13 +38,12 @@ public final class AnswerVerifier {
                         ? null
                         : model.understood().strip();
         if (!model.found()) {
-            return new LawAnswer(LawAnswer.Status.NOT_FOUND, understood, null, List.of());
+            return new LawAnswer(LawAnswer.Status.NOT_FOUND, understood, List.of());
         }
         if (model.parts().isEmpty()) {
             return unverified(understood);
         }
-        var lines = new ArrayList<String>();
-        var citations = new LinkedHashSet<LawDetail>();
+        var sections = new ArrayList<LawAnswer.Section>();
         for (var part : model.parts()) {
             if (part.text().isBlank() || part.sources().isEmpty()
                     || part.sources().stream().anyMatch(number -> number < 1 || number > sources.size())) {
@@ -57,13 +55,10 @@ public final class AnswerVerifier {
             if (!oneVehicle || !numbersMatch(part.text(), cited) || !citationsMatch(part.text(), cited)) {
                 return unverified(understood);
             }
-            // tên xe và căn cứ do code ghi theo nguồn: model từng đọc "khoản 1a" thành "điểm a khoản 1"
-            var label = Vehicle.in(cited.getFirst().subjects()).map(vehicle -> vehicle.label() + ": ").orElse("");
-            var basis = cited.stream().map(LawDetail::citation).collect(Collectors.joining("; "));
-            lines.add(label + part.text().strip().replaceAll("[.;]+$", "") + ". Căn cứ: " + basis + ".");
-            citations.addAll(cited);
+            sections.add(new LawAnswer.Section(Vehicle.in(cited.getFirst().subjects()).orElse(null),
+                    part.text().strip().replaceAll("[.;]+$", ""), cited));
         }
-        return new LawAnswer(LawAnswer.Status.ANSWERED, understood, String.join("\n", lines), List.copyOf(citations));
+        return new LawAnswer(LawAnswer.Status.ANSWERED, understood, List.copyOf(sections));
     }
 
     /** Prompt đã cấm model tự ghi căn cứ; nếu vẫn ghi thì phải đúng với nguồn của phần đó. */
@@ -91,6 +86,6 @@ public final class AnswerVerifier {
     }
 
     private static LawAnswer unverified(String understood) {
-        return new LawAnswer(LawAnswer.Status.UNVERIFIED, understood, null, List.of());
+        return new LawAnswer(LawAnswer.Status.UNVERIFIED, understood, List.of());
     }
 }

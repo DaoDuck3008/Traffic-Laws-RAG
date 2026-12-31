@@ -1,11 +1,14 @@
 package com.example.tlrag.infrastructure.adapter.outbound.ollama;
 
+import com.example.tlrag.application.exception.ServiceUnavailableException;
 import com.example.tlrag.application.port.outbound.EmbeddingPort;
+import com.example.tlrag.domain.exception.LawErrorCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -33,6 +36,15 @@ class OllamaEmbeddingAdapter implements EmbeddingPort {
 
     @Override
     public List<List<Float>> embed(List<String> texts) {
+        try {
+            return request(texts);
+        } catch (RestClientException e) {
+            throw new ServiceUnavailableException(LawErrorCode.EMBEDDING_UNAVAILABLE,
+                    "Không gọi được Ollama: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private List<List<Float>> request(List<String> texts) {
         var response = client.post()
                 .uri("/api/embed")
                 .contentType(MediaType.APPLICATION_JSON)

@@ -28,6 +28,15 @@ server:
   shutdown: graceful
 
 app:
+  auth:
+    access-token-lifetime: 15m
+    refresh-token-lifetime: 30d
+    # đặt true khi chạy qua HTTPS
+    secure-cookie: false
+  limits:
+    # số câu hỏi mỗi ngày, tính theo giờ Việt Nam
+    daily-per-user: 200
+    daily-total: 500
   elasticsearch:
     law-index: law-chunks
   ollama:

@@ -3,7 +3,10 @@ package com.example.tlrag.domain.exception;
 public enum LawErrorCode implements ErrorCode {
 
     ANSWER_MODEL_NOT_CONFIGURED(ErrorType.UNAVAILABLE),
-    ANSWER_MODEL_UNAVAILABLE(ErrorType.UNAVAILABLE);
+    ANSWER_MODEL_UNAVAILABLE(ErrorType.UNAVAILABLE),
+    EMBEDDING_UNAVAILABLE(ErrorType.UNAVAILABLE),
+    QUESTION_LIMIT_REACHED(ErrorType.LIMITED),
+    ANSWER_NOT_FOUND(ErrorType.NOT_FOUND);
 
     private final ErrorType type;
 

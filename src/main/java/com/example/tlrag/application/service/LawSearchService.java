@@ -71,13 +71,13 @@ public class LawSearchService implements LawSearchUseCase {
 
     private List<UUID> rank(List<String> queries, String subject, SearchMode mode, int limit) {
         // câu hỏi phải dùng đúng model đã tạo vector cho các đoạn, khác model thì so sánh vô nghĩa
-        var vectors = mode == SearchMode.KEYWORD ? List.<List<Float>>of() : embedding.embed(queries);
+        var vectors = mode == SearchMode.KEYWORD ? List.<List<Float>>of() : embed(queries, mode);
         var perQuery = new ArrayList<List<UUID>>();
         for (int i = 0; i < queries.size(); i++) {
             // VECTOR và KEYWORD giữ lại để đo riêng từng cách, người dùng thật dùng HYBRID
             var rankings = new ArrayList<List<UUID>>();
             // vector hiểu nghĩa ("uống rượu" ra "nồng độ cồn"), từ khóa bắt đúng chữ và chữ không dấu
-            if (mode != SearchMode.KEYWORD) {
+            if (!vectors.isEmpty()) {
                 rankings.add(search.searchByVector(vectors.get(i), subject, CANDIDATES));
             }
             if (mode != SearchMode.VECTOR) {
@@ -86,6 +86,19 @@ public class LawSearchService implements LawSearchUseCase {
             perQuery.add(RankFusion.fuse(rankings, limit));
         }
         return RankFusion.interleave(perQuery, limit);
+    }
+
+    private List<List<Float>> embed(List<String> queries, SearchMode mode) {
+        try {
+            return embedding.embed(queries);
+        } catch (ServiceUnavailableException e) {
+            if (mode == SearchMode.VECTOR) {
+                throw e;
+            }
+            // Ollama tắt thì tìm bằng từ khóa: kém hơn nhưng vẫn dùng được
+            log.warn("Embedding unavailable, searching by keyword only: {}", e.getMessage());
+            return List.of();
+        }
     }
 
     private RewrittenQuery rewrite(String question) {
