@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 // chạy sau LawImportRunner khi bật cả hai cờ
-@Order(3)
+@Order(4)
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "app.law-index.enabled", havingValue = "true")
 class LawIndexRunner implements ApplicationRunner {

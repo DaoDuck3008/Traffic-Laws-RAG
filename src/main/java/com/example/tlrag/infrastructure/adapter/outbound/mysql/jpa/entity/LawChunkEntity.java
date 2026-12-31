@@ -42,5 +42,6 @@ public class LawChunkEntity {
 
     private LocalDate effectiveFrom;
     private LocalDate effectiveTo;
+    private String amendedBy;
     private Instant createdAt;
 }

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 // sau khi nạp luật, trước khi đánh index
-@Order(2)
+@Order(3)
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "app.law-questions.enabled", havingValue = "true")
 class LawQuestionRunner implements ApplicationRunner {

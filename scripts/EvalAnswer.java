@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 
 /**
- * Đo câu trả lời của DeepSeek trên bộ câu hỏi mẫu, mỗi lần chạy tốn 16 lượt gọi có
+ * Đo câu trả lời của DeepSeek trên bộ câu hỏi mẫu, mỗi lần chạy tốn khoảng 36 lượt gọi có
  * tính tiền. Chạy từ gốc project khi app đang chạy: java scripts/EvalAnswer.java [url]
  */
 public class EvalAnswer {

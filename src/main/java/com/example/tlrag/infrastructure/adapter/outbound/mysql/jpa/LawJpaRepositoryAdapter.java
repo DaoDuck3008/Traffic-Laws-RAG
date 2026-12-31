@@ -1,6 +1,7 @@
 package com.example.tlrag.infrastructure.adapter.outbound.mysql.jpa;
 
 import com.example.tlrag.application.port.outbound.LawRepositoryPort;
+import com.example.tlrag.domain.model.LawAmendment;
 import com.example.tlrag.domain.model.LawDetail;
 import com.example.tlrag.domain.model.LawDocument;
 import com.example.tlrag.domain.model.LawEntry;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
@@ -93,6 +95,48 @@ class LawJpaRepositoryAdapter implements LawRepositoryPort {
     }
 
     @Override
+    public boolean amend(String documentCode, String amendedBy, LocalDate effectiveFrom, LawAmendment amendment) {
+        var current = documents.findByCode(documentCode)
+                .flatMap(document -> chunks.findByDocumentIdAndCitationAndEffectiveToIsNull(document.getId(),
+                        amendment.citation()))
+                .orElseThrow(() -> new IllegalStateException("Không có đoạn đang hiệu lực: " + amendment.citation()));
+        if (amendedBy.equals(current.getAmendedBy())) {
+            return false;
+        }
+        var next = new LawChunkEntity();
+        next.setId(UuidCreator.getTimeOrderedEpoch());
+        next.setDocumentId(current.getDocumentId());
+        next.setChunkType(current.getChunkType());
+        next.setCitation(current.getCitation());
+        next.setArticle(current.getArticle());
+        next.setClause(current.getClause());
+        next.setPoint(current.getPoint());
+        next.setContent(amendment.applyTo(current.getContent()));
+        next.setContext(current.getContext());
+        next.setSubjects(List.copyOf(current.getSubjects()));
+        next.setEffectiveFrom(effectiveFrom);
+        next.setAmendedBy(amendedBy);
+        next.setCreatedAt(clock.instant());
+        chunks.save(next);
+        // vi phạm trước ngày này vẫn xử theo bản cũ nên giữ lại, không ghi đè
+        current.setEffectiveTo(effectiveFrom.minusDays(1));
+        chunks.save(current);
+
+        penalties.findById(current.getId()).ifPresent(old -> {
+            var penalty = new LawPenaltyEntity();
+            penalty.setChunkId(next.getId());
+            penalty.setFineMin(old.getFineMin());
+            penalty.setFineMax(old.getFineMax());
+            penalty.setPointsDeducted(old.getPointsDeducted());
+            penalty.setSuspendMinMonths(old.getSuspendMinMonths());
+            penalty.setSuspendMaxMonths(old.getSuspendMaxMonths());
+            penalty.setExtraPenalty(old.getExtraPenalty());
+            penalties.save(penalty);
+        });
+        return true;
+    }
+
+    @Override
     public void saveQuestions(UUID chunkId, List<String> texts) {
         questions.saveAll(texts.stream().map(text -> {
             var entity = new LawQuestionEntity();
@@ -117,6 +161,7 @@ class LawJpaRepositoryAdapter implements LawRepositoryPort {
                     var chunk = found.get(id);
                     var fine = fines.get(id);
                     return new LawDetail(id, chunk.getCitation(), chunk.getContext(), chunk.getContent(),
+                            chunk.getAmendedBy(),
                             fine == null ? null
                                     : new Penalty(fine.getFineMin(), fine.getFineMax(), fine.getPointsDeducted(),
                                             fine.getSuspendMinMonths(), fine.getSuspendMaxMonths(),
