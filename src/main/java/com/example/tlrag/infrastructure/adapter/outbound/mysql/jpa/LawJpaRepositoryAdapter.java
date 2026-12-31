@@ -9,8 +9,10 @@ import com.example.tlrag.domain.model.SearchableChunk;
 import com.example.tlrag.infrastructure.adapter.outbound.mysql.jpa.entity.LawChunkEntity;
 import com.example.tlrag.infrastructure.adapter.outbound.mysql.jpa.entity.LawDocumentEntity;
 import com.example.tlrag.infrastructure.adapter.outbound.mysql.jpa.entity.LawPenaltyEntity;
+import com.example.tlrag.infrastructure.adapter.outbound.mysql.jpa.entity.LawQuestionEntity;
 import com.github.f4b6a3.uuid.UuidCreator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 import java.time.Clock;
@@ -27,6 +29,7 @@ class LawJpaRepositoryAdapter implements LawRepositoryPort {
     private final LawDocumentJpaRepository documents;
     private final LawChunkJpaRepository chunks;
     private final LawPenaltyJpaRepository penalties;
+    private final LawQuestionJpaRepository questions;
     private final Clock clock;
 
     @Override
@@ -80,10 +83,25 @@ class LawJpaRepositoryAdapter implements LawRepositoryPort {
 
     @Override
     public List<SearchableChunk> findSearchable() {
+        var asked = questions.findAll(Sort.by("id")).stream()
+                .collect(Collectors.groupingBy(LawQuestionEntity::getChunkId,
+                        Collectors.mapping(LawQuestionEntity::getQuestion, Collectors.toList())));
         return chunks.findByChunkTypeOrderById("VI_PHAM").stream()
                 .map(c -> new SearchableChunk(c.getId(), c.getContext(), c.getContent(), c.getSubjects(),
-                        c.getEffectiveFrom(), c.getEffectiveTo()))
+                        c.getEffectiveFrom(), c.getEffectiveTo(), asked.getOrDefault(c.getId(), List.of())))
                 .toList();
+    }
+
+    @Override
+    public void saveQuestions(UUID chunkId, List<String> texts) {
+        questions.saveAll(texts.stream().map(text -> {
+            var entity = new LawQuestionEntity();
+            entity.setId(UuidCreator.getTimeOrderedEpoch());
+            entity.setChunkId(chunkId);
+            entity.setQuestion(text);
+            entity.setCreatedAt(clock.instant());
+            return entity;
+        }).toList());
     }
 
     @Override

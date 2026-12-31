@@ -25,17 +25,22 @@ public final class AnswerVerifier {
     }
 
     public static LawAnswer verify(ModelAnswer model, List<LawDetail> sources) {
+        // phần này không được kiểm tra nguồn nên không cho mang theo số tiền nào
+        var understood = model.understood() == null || model.understood().isBlank()
+                || MONEY.matcher(model.understood()).find() || SHORT_MONEY.matcher(model.understood()).find()
+                        ? null
+                        : model.understood().strip();
         if (!model.found()) {
-            return new LawAnswer(LawAnswer.Status.NOT_FOUND, null, List.of());
+            return new LawAnswer(LawAnswer.Status.NOT_FOUND, understood, null, List.of());
         }
         if (model.answer() == null || model.answer().isBlank() || model.sources().isEmpty()
                 || model.sources().stream().anyMatch(number -> number < 1 || number > sources.size())) {
-            return unverified();
+            return unverified(understood);
         }
         var cited = model.sources().stream().distinct().map(number -> sources.get(number - 1)).toList();
         return numbersMatch(model.answer(), cited)
-                ? new LawAnswer(LawAnswer.Status.ANSWERED, model.answer(), cited)
-                : unverified();
+                ? new LawAnswer(LawAnswer.Status.ANSWERED, understood, model.answer(), cited)
+                : unverified(understood);
     }
 
     private static boolean numbersMatch(String answer, List<LawDetail> cited) {
@@ -56,7 +61,7 @@ public final class AnswerVerifier {
                 && POINTS.matcher(answer).results().allMatch(m -> points.contains(Integer.valueOf(m.group(1))));
     }
 
-    private static LawAnswer unverified() {
-        return new LawAnswer(LawAnswer.Status.UNVERIFIED, null, List.of());
+    private static LawAnswer unverified(String understood) {
+        return new LawAnswer(LawAnswer.Status.UNVERIFIED, understood, null, List.of());
     }
 }

@@ -5,7 +5,7 @@ import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import com.example.tlrag.application.port.outbound.LawSearchPort;
-import com.example.tlrag.domain.model.SearchableChunk;
+import com.example.tlrag.domain.model.SearchEntry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -30,6 +30,10 @@ class LawElasticsearchAdapter implements LawSearchPort {
     // luật có hiệu lực theo ngày ở Việt Nam, không theo giờ UTC của máy chủ
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
 
+    private static final int UUID_LENGTH = 36;
+    // nguyên văn và tối đa 10 cách hỏi: lấy dư để sau khi bỏ trùng vẫn đủ số đoạn
+    private static final int ENTRIES_PER_CHUNK = 11;
+
     private final ElasticsearchClient client;
     private final Clock clock;
     private final String index;
@@ -42,25 +46,27 @@ class LawElasticsearchAdapter implements LawSearchPort {
     }
 
     @Override
-    public void rebuild(List<SearchableChunk> chunks, List<List<Float>> vectors) {
+    public void rebuild(List<SearchEntry> entries, List<List<Float>> vectors) {
         // mở file cấu hình law-index.json
         try (var mapping = new ClassPathResource("elasticsearch/law-index.json").getInputStream()) {
             // xóa index cũ. Với ignoreUnavailable thì chưa có thì kệ không báo lỗi
             client.indices().delete(d -> d.index(index).ignoreUnavailable(true));
             // tạo lại cấu trúc mới theo mapping
             client.indices().create(c -> c.index(index).withJson(mapping));
-            if (chunks.isEmpty()) {
+            if (entries.isEmpty()) {
                 return;
             }
 
             // Gom cả 65 đoạn vào 1 request bulk create 1 thể
             var response = client.bulk(bulk -> {
-                for (int i = 0; i < chunks.size(); i++) {
-                    var chunk = chunks.get(i);
-                    var document = new LawIndexDocument(chunk.text(), vectors.get(i), chunk.subjects(),
-                            chunk.effectiveFrom().toString(),
-                            chunk.effectiveTo() == null ? null : chunk.effectiveTo().toString());
-                    bulk.operations(op -> op.index(x -> x.index(index).id(chunk.id().toString()).document(document)));
+                for (int i = 0; i < entries.size(); i++) {
+                    var entry = entries.get(i);
+                    var document = new LawIndexDocument(entry.text(), vectors.get(i), entry.subjects(),
+                            entry.effectiveFrom().toString(),
+                            entry.effectiveTo() == null ? null : entry.effectiveTo().toString());
+                    // thêm số thứ tự vì một đoạn có nhiều dòng; 36 ký tự đầu luôn là id trong MySQL
+                    var id = entry.chunkId() + "#" + i;
+                    bulk.operations(op -> op.index(x -> x.index(index).id(id).document(document)));
                 }
                 // đánh index xong là tìm được ngay
                 return bulk.refresh(Refresh.True);
@@ -85,12 +91,12 @@ class LawElasticsearchAdapter implements LawSearchPort {
             return ids(client.search(s -> s.index(index)
                     // index flat so với mọi đoạn nên kết quả chính xác. numCandidates
                     // chỉ đáng kể khi dữ liệu lớn và chuyển sang HNSW
-                    .knn(k -> k.field("embedding").queryVector(vector).k(limit)
-                            .numCandidates(Math.max(100, limit))
+                    .knn(k -> k.field("embedding").queryVector(vector).k(limit * ENTRIES_PER_CHUNK)
+                            .numCandidates(limit * ENTRIES_PER_CHUNK)
                             // lọc ngay trong lúc tìm: lọc sau thì có thể không còn đủ số đoạn cần trả
                             .filter(filters(subject)))
-                    .size(limit)
-                    .source(source -> source.fetch(false)), Void.class));
+                    .size(limit * ENTRIES_PER_CHUNK)
+                    .source(source -> source.fetch(false)), Void.class), limit);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -108,8 +114,8 @@ class LawElasticsearchAdapter implements LawSearchPort {
                             .must(m -> m.multiMatch(mm -> mm.query(query).fields("text^2", "text.folded")))
                             // filter chỉ loại bớt đoạn, không cộng điểm liên quan như must
                             .filter(filters(subject))))
-                    .size(limit)
-                    .source(source -> source.fetch(false)), Void.class));
+                    .size(limit * ENTRIES_PER_CHUNK)
+                    .source(source -> source.fetch(false)), Void.class), limit);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -130,8 +136,13 @@ class LawElasticsearchAdapter implements LawSearchPort {
         return filters;
     }
 
-    private static List<UUID> ids(SearchResponse<Void> response) {
-        return response.hits().hits().stream().map(hit -> UUID.fromString(hit.id())).toList();
+    /** Nhiều dòng của cùng một đoạn chỉ tính một lần, giữ hạng của dòng khớp nhất. */
+    private static List<UUID> ids(SearchResponse<Void> response, int limit) {
+        return response.hits().hits().stream()
+                .map(hit -> UUID.fromString(hit.id().substring(0, UUID_LENGTH)))
+                .distinct()
+                .limit(limit)
+                .toList();
     }
 
     private record LawIndexDocument(String text, List<Float> embedding, List<String> subjects,

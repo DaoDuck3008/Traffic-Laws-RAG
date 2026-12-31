@@ -4,7 +4,7 @@ import com.example.tlrag.application.port.inbound.LawIndexUseCase;
 import com.example.tlrag.application.port.outbound.EmbeddingPort;
 import com.example.tlrag.application.port.outbound.LawRepositoryPort;
 import com.example.tlrag.application.port.outbound.LawSearchPort;
-import com.example.tlrag.domain.model.SearchableChunk;
+import com.example.tlrag.domain.model.SearchEntry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -30,14 +30,15 @@ public class LawIndexService implements LawIndexUseCase {
     public int rebuildIndex() {
         // chỉ đoạn vi phạm; khoản 12, 13 toàn số điểm, số khoản nên đưa vào chỉ gây nhiễu
         var chunks = repository.findSearchable();
-        // vectors.get(i) là vector của chunks.get(i), hai danh sách phải luôn cùng thứ tự
+        var entries = chunks.stream().flatMap(chunk -> chunk.entries().stream()).toList();
+        // vectors.get(i) là vector của entries.get(i), hai danh sách phải luôn cùng thứ tự
         var vectors = new ArrayList<List<Float>>();
-        for (int from = 0; from < chunks.size(); from += BATCH) {
-            var batch = chunks.subList(from, Math.min(from + BATCH, chunks.size()));
-            vectors.addAll(embedding.embed(batch.stream().map(SearchableChunk::text).toList()));
+        for (int from = 0; from < entries.size(); from += BATCH) {
+            var batch = entries.subList(from, Math.min(from + BATCH, entries.size()));
+            vectors.addAll(embedding.embed(batch.stream().map(SearchEntry::text).toList()));
         }
         // tạo đủ vector rồi mới đụng tới index, Ollama lỗi giữa chừng thì index cũ còn nguyên
-        search.rebuild(chunks, vectors);
+        search.rebuild(entries, vectors);
         return chunks.size();
     }
 }

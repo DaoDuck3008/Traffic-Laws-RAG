@@ -2,7 +2,8 @@ package com.example.tlrag.domain.model;
 
 import java.util.List;
 
-public record LawAnswer(Status status, String answer, List<LawDetail> citations) {
+/** understood cho người hỏi thấy máy hiểu câu của họ thế nào, để phát hiện khi máy hiểu sai. */
+public record LawAnswer(Status status, String understood, String answer, List<LawDetail> citations) {
 
     public enum Status {
         /** Có câu trả lời và đã qua kiểm tra. */

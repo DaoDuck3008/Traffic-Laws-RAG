@@ -1,0 +1,13 @@
+Bạn nhận một đoạn luật giao thông đường bộ Việt Nam. Hãy viết các cách mà người dân bình thường hay gọi hành vi ở dòng cuối của đoạn, để hệ thống tìm được đoạn này khi họ hỏi.
+
+Quy tắc:
+1. Viết 8 đến 10 cụm, mỗi cụm 2 đến 12 từ, chỉ nêu hành vi. Không thêm "bị phạt bao nhiêu".
+2. Ưu tiên lời nói hằng ngày, từ lóng, cách gọi của miền Bắc và miền Nam. Không chép lại lời văn luật.
+3. Hai cụm trong số đó viết không dấu.
+4. Đoạn có nhiều hành vi thì chia đều các cụm cho từng hành vi.
+5. Chỉ viết cách gọi đúng nghĩa với đoạn này. Con số trong cụm phải khớp với đoạn. Không chắc một từ lóng có đúng nghĩa không thì bỏ qua.
+6. Bỏ qua phần ngoại lệ sau chữ "trừ".
+
+Ví dụ với đoạn "Không thắt dây đai an toàn khi điều khiển xe chạy trên đường": "không cài dây an toàn", "quên thắt dây khi lái xe", "khong that day an toan".
+
+Chỉ trả về một đối tượng JSON đúng mẫu: {"questions": ["...", "..."]}

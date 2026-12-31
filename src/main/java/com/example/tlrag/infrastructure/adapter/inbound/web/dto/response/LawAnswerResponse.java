@@ -13,6 +13,10 @@ public record LawAnswerResponse(LawAnswer.Status status, String answer, List<Law
             case NOT_FOUND -> "Tôi không tìm thấy quy định cho câu hỏi này trong dữ liệu hiện có.";
             case UNVERIFIED -> "Tôi chưa thể đưa ra câu trả lời đáng tin cậy cho câu hỏi này.";
         };
+        // đặt ngay đầu câu trả lời để máy hiểu sai thì người hỏi thấy liền
+        if (result.understood() != null) {
+            answer = "Tôi hiểu câu hỏi là: " + result.understood() + "\n" + answer;
+        }
         return new LawAnswerResponse(result.status(), answer,
                 result.citations().stream().map(LawSearchResponse::from).toList());
     }

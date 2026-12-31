@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
@@ -59,13 +60,11 @@ public class EvalAnswer {
         String answer = first(ANSWER, response.body());
         var cited = CITATION.matcher(response.body()).results().map(m -> m.group(2) + m.group(1)).toList();
         var missing = new ArrayList<String>();
-        if (question[1].equals("KHONG_BIET")) {
-            if (!status.equals("NOT_FOUND")) {
-                missing.add("phải nói không biết");
-            }
-        } else {
-            if (!cited.contains(question[1])) {
-                missing.add("trích " + question[1]);
+        var expected = Arrays.asList(question[1].split("\\|"));
+        // "KHONG_BIET|7c": nói không biết hoặc trả lời đúng theo 7c đều được
+        if (!(expected.contains("KHONG_BIET") && status.equals("NOT_FOUND"))) {
+            if (cited.stream().noneMatch(expected::contains)) {
+                missing.add("cần " + question[1]);
             }
             for (String part : question[2].split("\\|")) {
                 if (!answer.contains(part)) {

@@ -9,7 +9,7 @@ public final class LawPrompt {
     private LawPrompt() {
     }
 
-    public static String build(String question, List<LawDetail> sources) {
+    public static String build(String question, String rewritten, List<LawDetail> sources) {
         var prompt = new StringBuilder("CÁC ĐOẠN LUẬT\n");
         for (int i = 0; i < sources.size(); i++) {
             var source = sources.get(i);
@@ -19,7 +19,12 @@ public final class LawPrompt {
                     .append("Hành vi: ").append(source.content()).append('\n')
                     .append(describe(source.penalty()));
         }
-        return prompt.append("\nCÂU HỎI\n").append(question).toString();
+        prompt.append("\nCÂU HỎI\n").append(question);
+        if (!rewritten.equals(question)) {
+            // giúp model nối tiếng lóng với lời văn trong luật
+            prompt.append("\n\nCÁCH HIỂU CÂU HỎI (do máy viết lại, có thể sai)\n").append(rewritten);
+        }
+        return prompt.toString();
     }
 
     // trừ điểm, tước bằng nằm ở khoản khác nên không có trong nguyên văn, phải ghi thêm

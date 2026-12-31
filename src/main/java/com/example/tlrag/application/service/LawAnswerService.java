@@ -13,26 +13,31 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Stream;
 
-/** Toàn bộ RAG trong một method: tìm, hỏi model, kiểm tra. */
+/** Toàn bộ RAG trong một method: viết lại câu hỏi, tìm, hỏi model, kiểm tra. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class LawAnswerService implements LawAnswerUseCase {
 
-    private static final int SOURCES = 5;
+    // khoảng 4 đoạn cho câu viết lại, 4 đoạn cho câu gốc
+    private static final int SOURCES = 8;
 
     private final LawSearchUseCase search;
     private final AnswerModelPort model;
 
     @Override
     public LawAnswer ask(String question, String subject) {
-        var sources = search.search(question, subject, SearchMode.HYBRID, SOURCES);
+        // giữ cả câu gốc: lỡ viết lại sai ý thì câu gốc vẫn kéo được đoạn đúng về
+        var rewritten = search.rewrite(question);
+        var queries = Stream.of(rewritten, question).distinct().toList();
+        var sources = search.search(queries, subject, SearchMode.HYBRID, SOURCES);
         if (sources.isEmpty()) {
             // không có gì để dựa vào thì không hỏi model, tránh nó trả lời bằng trí nhớ
-            return new LawAnswer(LawAnswer.Status.NOT_FOUND, null, List.of());
+            return new LawAnswer(LawAnswer.Status.NOT_FOUND, rewritten, null, List.of());
         }
-        var reply = model.answer(LawPrompt.build(question, sources));
+        var reply = model.answer(LawPrompt.build(question, rewritten, sources));
         var answer = AnswerVerifier.verify(reply, sources);
         // trả lời sai thì nhìn dòng này biết ngay lỗi ở khâu tìm hay khâu model
         log.info("Law ask: status={} retrieved={} cited={}", answer.status(),

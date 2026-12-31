@@ -17,6 +17,8 @@ public interface LawRepositoryPort {
     /** Chỉ đoạn mô tả hành vi vi phạm, không gồm đoạn bổ sung. */
     List<SearchableChunk> findSearchable();
 
+    void saveQuestions(UUID chunkId, List<String> questions);
+
     /** Giữ đúng thứ tự của ids. */
     List<LawDetail> findDetails(List<UUID> ids);
 }
